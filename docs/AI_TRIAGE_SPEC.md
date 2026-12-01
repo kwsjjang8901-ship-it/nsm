@@ -1,7 +1,7 @@
 # AI 분류·조사 입력 명세 (AI Triage · Investigation)
 
-문서 버전: 0.2 (2026-12-01) · 대상: 사내 LLM 서비스를 쓰는 탐지 분류(Triage)·조사(Investigation) 기능
-관련: [로그 스키마](LOG_SCHEMA.md), [탐지 정보 보강 스펙](DETECTION_ENRICH_SPEC.md), [통합 상관 설계](INTEGRATED_CORRELATION_DESIGN.md), [센서 제어](SENSOR_CONTROL_SPEC.md), [SRS](SRS.md)
+문서 버전: 0.3 (2026-12-01) · 대상: 사내 LLM 서비스를 쓰는 탐지 분류(Triage)·조사(Investigation) 기능
+관련: [AI 조사 명세](AI_INVESTIGATION_SPEC.md)(공격 스토리 Investigation), [로그 스키마](LOG_SCHEMA.md), [탐지 정보 보강 스펙](DETECTION_ENRICH_SPEC.md), [통합 상관 설계](INTEGRATED_CORRELATION_DESIGN.md), [센서 제어](SENSOR_CONTROL_SPEC.md), [SRS](SRS.md)
 
 ## 0. 요약
 
@@ -10,6 +10,7 @@
 - **Triage**는 탐지마다 자동으로 묶음 하나를 한 번에 넘깁니다(6장). **Investigation**은 시작 묶음과 정해진 **조회 도구**를 주고 LLM이 골라 부르게 합니다(7장).
 - **출력은 정해진 JSON**으로 받고, 판단마다 입력 근거를 인용하게 합니다. 근거가 없으면 "판단 보류"입니다. LLM 결과로 자동 실행되는 조치는 없습니다(8장).
 - 공격자가 쓴 문자열(URI·User-Agent·호스트명·DNS 질의·파일명)은 **지시가 아닌 관측값**으로 표시해 넘깁니다(9.1절).
+- **상관 탐지**는 같은 뼈대에 체인 블록(구성 탐지별 판정, 연결 방식, 다시 쓰인 계정, 같은 순서의 평소 빈도)을 더하고, 구성 탐지 판정보다 낮추지 않는 규칙을 둡니다(13장). **공격 스토리**는 판정이 아니라 조사 대상이라 [AI 조사 명세](AI_INVESTIGATION_SPEC.md)에서 다룹니다.
 - 사내 LLM 채팅 화면에 붙여 넣어 바로 시험할 수 있는 지시문·사건 3건·정답표를 부록 A에 두었습니다.
 
 ## 1. 범위
@@ -138,7 +139,7 @@
 탐지 생성·사건 갱신 ─▶ 묶음 생성기(B1–B10, 코드) ─▶ LLM 호출 1회 ─▶ 출력 검증(스키마·인용) ─▶ 화면에 "AI 참고 의견"
 ```
 
-- 같은 사건의 갱신(`occurrence` 증가)은 이전 판정과 새 근거를 함께 넣어 다시 판단합니다. 상관 탐지는 `revision`이 오를 때 다시 판단합니다.
+- 같은 사건의 갱신(`occurrence` 증가)은 이전 판정과 새 근거를 함께 넣어 다시 판단합니다. 상관 탐지는 `revision`이 오를 때 다시 판단합니다(13장).
 - 숫자(건수·간격·비율·시간 차이)는 모두 묶음 생성기가 계산해 넣습니다. LLM에게 세게 하지 않습니다.
 
 ### 6.2 프롬프트 구성
@@ -177,6 +178,8 @@
 - `exception_candidate`는 `likely_benign`일 때만 채웁니다. 등록은 분석가가 합니다.
 
 ## 7. AI Investigation
+
+공격 스토리 조사의 시작 묶음, 스토리용 도구 7개, 조사 질문, 출력, 화면, 예시는 [AI 조사 명세](AI_INVESTIGATION_SPEC.md)에 있습니다. 이 장은 공통 조회 도구와 출력 항목만 정리합니다.
 
 ### 7.1 조회 도구
 
@@ -324,6 +327,145 @@ HTTP 비커닝 탐지의 Triage 묶음(주소·도메인은 문서용 예시값)
   "summary_ko": "재무팀 PC가 신규 외부 도메인으로 60초 주기 콜백 중. 직전 샌드박스 악성 판정과 이어져 감염 가능성이 높음. 격리 검토."
 }
 ```
+
+## 13. 상관 탐지 Triage
+
+상관 탐지(`Correlated_KillChain`)는 센서가 전이 규칙(SRS 5.1)으로 이은 **여러 탐지의 체인**입니다. 판정 세 가지와 출력의 뼈대는 6장과 같지만, "탐지 하나"가 아니라 "체인"을 판단하므로 묶음 내용과 판정 규칙이 다릅니다. 공격 스토리(Manager가 상관 탐지·단독 탐지·추정 단계를 묶은 사건)는 판정이 아니라 조사 대상이라 [AI 조사 명세](AI_INVESTIGATION_SPEC.md)에서 다룹니다.
+
+### 13.1 단독 탐지와 다른 점
+
+| 블록 | 단독 탐지 | 상관 탐지 |
+|---|---|---|
+| B1 탐지 요약 | 룰 하나, 출발지, 대상 | **구성 탐지 표**(13.2절 `chain.members`): 순서, 룰, 단계, 시각, 출발 → 대상, 각 구성 탐지의 **AI 판정** |
+| B2 근거 | 근거 행 최대 20개 | 구성 탐지마다 대표 근거 1–2행, 체인 전체 최대 20행 |
+| B4 판단 보강 | 성공 흔적, 지금도 통신 중 | 구성 탐지별 성공 흔적, **단계 사이 시간 간격**, 마지막 단계가 지금도 진행 중인지 |
+| B5 대상 맥락 | 출발지·목적지 | 체인에 걸린 **모든 장비와 체인 안 역할**(시작 공격자·경유·피해), **단계를 넘어 다시 쓰인 계정**과 그 계정의 평소 장비 |
+| B6 평소 대비 | 출발지 → 목적지 통계 | **같은 순서의 패턴을 평소에도 하는지**(같은 출발지·같은 룰 순서의 30일 횟수) |
+| B7 처리 이력 | 같은 룰·목적지의 처리 결과 | 같은 출발지·비슷한 룰 조합 체인의 처리 결과 |
+| B8 관련 사건 | 같은 host의 다른 탐지 | 체인에 걸린 모든 장비의, **체인에 들어가지 않은** 탐지(샌드박스, 메일, 시그니처, 다른 단독 탐지) |
+| 다시 판정 | 사건 갱신(`occurrence`) 때 | **`revision`마다**. 이전 판정과 그 뒤 새로 붙은 구성 탐지를 함께 넣음 |
+
+### 13.2 묶음에 더하는 `chain` 블록
+
+```json
+{
+  "chain": {
+    "detection_id": "kc-1763427720-a1b2c3-1", "revision": 8,
+    "previous": {"revision": 7, "verdict": "malicious_suspected", "confidence": "high"},
+    "new_members": [9],
+    "members": [
+      {"n": 1, "detection_id": "...", "rule": "Port_Scan", "stage": "Recon", "ts": "09:02", "src": "198.51.100.23", "dst": "10.10.10.5",
+       "account": null, "success": "hi", "live": false, "triage": {"verdict": "malicious_suspected", "confidence": "medium"}}
+    ],
+    "links": [{"from": 3, "to": 4, "how": "victim_became_src", "gap_s": 840}],
+    "hosts": [{"ip": "10.10.10.5", "name": {"observed": "WEB-SERVER-01"}, "asset_role": "웹 서버", "chain_role": "pivot", "first_n": 1}],
+    "accounts": [{"name": {"observed": "CORP\\svc_sql"}, "used_in": [6, 7, 9], "usual_hosts": ["10.10.10.20"]}],
+    "sequence_baseline": {"same_src_same_rules_30d": 0, "same_rules_any_src_30d": 0}
+  }
+}
+```
+
+| 필드 | 내용 | 출처 |
+|---|---|---|
+| `members[]` | 구성 탐지(처음 본 순서). `success`·`live`는 탐지 정보 보강 스펙의 판단 칩, `triage`는 그 탐지의 단독 Triage 결과 | `nsm_detection.member_detection_ids`, 각 탐지의 보강·Triage 결과 |
+| `links[]` | 이웃한 구성 탐지가 어떻게 이어졌는지. `how`: `same_src`(같은 출발지), `victim_became_src`(앞 탐지의 피해 장비가 다음 탐지의 출발지), `same_account`(같은 계정). `gap_s`: 시간 간격(초) | 센서 전이 규칙(SRS 5.1)과 근거의 `lm_targets`·계정 |
+| `hosts[]` | 체인에 걸린 장비. `chain_role`: `attacker`(시작), `pivot`(피해 뒤 다음 단계 출발지), `victim` | 자산 식별 결과 + `links` |
+| `accounts[]` | 둘 이상의 구성 탐지에 나온 계정, 그 계정의 평소 장비(30일) | 근거 `account`, `auth_events` 통계 |
+| `sequence_baseline` | 같은 출발지에서 같은 룰 순서가 30일에 몇 번 있었는지, 출발지와 상관없이 몇 번 있었는지 | Manager가 상관 탐지 이력에서 계산 |
+| `previous`·`new_members` | 직전 revision의 판정과 그 뒤 새로 붙은 구성 탐지 번호 | 저장된 Triage 결과 |
+
+크기 상한: 구성 탐지 30개까지(넘으면 처음 5개와 마지막 25개, `truncated: true`), 근거 20행, 관련 사건 20건.
+
+### 13.3 판정 규칙
+
+6.3절 기준에 더해 다음을 지킵니다.
+
+| 규칙 | 내용 | 출력 검증 |
+|---|---|---|
+| **낮추기 금지** | 구성 탐지 중 하나라도 `malicious_suspected`(확신도 high)이면 체인을 `likely_benign`으로 낼 수 없음. 그 구성 탐지가 `unrelated`(13.4절)라고 판단하면 체인 판정에서 빼되, 그 탐지는 따로 남음 | 위반하면 `inconclusive`로 바꾸고 "낮추기 금지 위반"을 기록 |
+| **조합으로 올리기** | 구성 탐지가 각각 정상·보류여도 이어진 방식이 이상하면 `malicious_suspected`. 신호: 피해 장비가 바로 다음 단계의 공격자가 됨, 같은 계정이 평소 장비가 아닌 곳에서 단계마다 쓰임, 업무시간 밖에 몇 분 간격으로 이어짐, 같은 순서 패턴이 30일 동안 없음 | 이유에 `chain.links`·`chain.accounts`·`chain.sequence_baseline` 중 하나를 인용해야 함 |
+| **정상 체인 조건** | 핵심 구성 탐지 전부가 같은 정상 이유로 설명될 때만 `likely_benign`. 예: 관리 서버에서, 업무시간에, 서비스 계정으로, 평소 하던 순서대로 | 이유가 핵심 구성 탐지 전부를 덮는지 확인(`members` 인용) |
+| **무관한 구성 탐지** | 체인 규칙에 우연히 걸린 탐지(예: 같은 장비의 백신 업데이트 비커닝)는 `unrelated`로 표시하고 이유를 적음 | `unrelated`에는 이유와 인용이 있어야 함 |
+| **갱신 일관성** | revision이 올라 판정이 바뀌면, 바뀐 이유에 `new_members`의 구성 탐지를 인용해야 함 | 새 구성 탐지 인용 없이 판정이 바뀌면 이전 판정 유지 |
+
+### 13.4 출력 형식
+
+6.4절 필드에 다음을 더하고, `exception_candidate`는 `exception_candidates`(구성 탐지별)로 바꿉니다.
+
+```json
+{
+  "verdict": "malicious_suspected", "confidence": "high",
+  "reasons": [{"text": "...", "refs": ["chain.links[2]", "chain.accounts[0]"]}],
+  "members": [{"n": 4, "role": "core | supporting | unrelated", "note": "이 단계가 체인에서 하는 역할 한 줄", "refs": ["chain.members[3]"]}],
+  "progress": {"current_stage": "Impact", "ongoing": true, "scope_hosts": ["10.10.10.5", "10.10.10.31", "10.10.10.32"]},
+  "next_steps": ["가장 최근 단계부터 막는 순서로"],
+  "exception_candidates": [{"member": 3, "scope": "룰 × 출발지", "why": "..."}],
+  "missing": [], "summary_ko": "..."
+}
+```
+
+- `members`: 모든 구성 탐지에 역할을 하나씩 줍니다. `core`는 공격(또는 정상 업무)의 줄기, `supporting`은 줄기를 뒷받침하는 보조 단계, `unrelated`는 체인과 무관해 보이는 탐지입니다.
+- `progress`: 지금 어느 단계까지 왔는지(`current_stage`는 구성 탐지 단계 중 하나), 마지막 단계가 아직 진행 중인지, 영향받은 내부 장비. 대응 순서를 정하는 데 씁니다.
+- `next_steps`: 가장 최근 단계부터 막는 순서로 씁니다. 예: 피해 단계 PC 격리 → 탈취 계정 잠금 → 최초 침투 경로 확인.
+- `exception_candidates`: 체인 자체에는 예외를 걸지 않습니다. 정상 체인이면 구성 탐지별 예외 후보를 냅니다(예: SCCM 서버 × 관리 공유, SCCM 서버 × 원격 서비스).
+
+### 13.5 예시
+
+**(1) 공격 체인** (1차 범위 목업의 웹서버 침투, 구성 탐지 9개)
+
+묶음 요약: 외부 198.51.100.23 → WEB-SERVER-01 포트 스캔·SQL 인젝션·웹쉘(1–3) → WEB-SERVER-01이 비커닝·Kerberoasting·관리 공유·원격 서비스(4–7) → PC-31 대용량 유출(8) → PC-32 랜섬웨어성 파일 변경(9). `links`: 3→4 `victim_became_src`(14분), 6→8 `victim_became_src`(11분), 6→9 `same_account`(CORP\svc_sql). `accounts[0]`: svc_sql, 평소 장비 DB-01. `sequence_baseline`: 0회. 구성 탐지 Triage: 9개 모두 악성 의심.
+
+```json
+{
+  "verdict": "malicious_suspected", "confidence": "high",
+  "reasons": [
+    {"text": "웹쉘로 장악된 웹서버가 14분 뒤 다음 단계의 출발지가 됐습니다", "refs": ["chain.links[0]"]},
+    {"text": "서비스 계정 svc_sql이 평소 장비(DB-01)가 아닌 웹서버에서 확산·랜섬웨어 단계에 쓰였습니다", "refs": ["chain.accounts[0]"]},
+    {"text": "같은 룰 순서의 패턴이 30일 동안 없었고 구성 탐지 9개 모두 악성 의심입니다", "refs": ["chain.sequence_baseline", "chain.members"]}
+  ],
+  "members": [{"n": 1, "role": "supporting", "note": "침투 전 정찰"}, {"n": 3, "role": "core", "note": "웹서버 장악"}, {"n": 9, "role": "core", "note": "피해 단계, 진행 중"}],
+  "progress": {"current_stage": "Impact", "ongoing": true, "scope_hosts": ["10.10.10.5", "10.10.10.31", "10.10.10.32"]},
+  "next_steps": ["PC-32 격리, FS-01 공유 스냅숏 확인", "svc_sql 계정 잠금과 비밀번호 변경", "WEB-SERVER-01 격리, 업로드 경로 점검"],
+  "exception_candidates": [], "missing": [],
+  "summary_ko": "외부에서 웹서버를 장악한 뒤 서비스 계정을 탈취해 PC 2대로 확산, 유출과 랜섬웨어성 파일 변경까지 진행 중입니다. 피해 단계 PC부터 격리하십시오."
+}
+```
+
+(`members`는 줄여 적었습니다. 실제 출력은 9개 모두에 역할을 줍니다.)
+
+**(2) 정상 체인** (관리 서버의 정기 배포)
+
+묶음 요약: SCCM-01(10.10.0.20, 환경의 관리 서버) → Host_Scan(1) → SMB_Admin_Share 38대(2) → Remote_Service_Creation(3), 화요일 10:15–10:21, 계정 CORP\svc_sccm(평소 장비 SCCM-01), `sequence_baseline.same_src_same_rules_30d` 4회(매주), 비슷한 체인 처리 이력 "정상 업무 · 관리 작업" 3건. 구성 탐지 Triage: 1–3 모두 정상 업무 가능.
+
+```json
+{
+  "verdict": "likely_benign", "confidence": "high",
+  "reasons": [
+    {"text": "출발지가 고객 환경의 관리 서버이고 서비스 계정을 평소 장비에서 썼습니다", "refs": ["environment.admin_hosts", "chain.accounts[0]"]},
+    {"text": "같은 순서가 30일 동안 매주 4번 있었고, 비슷한 체인을 관리 작업으로 닫은 이력이 3건 있습니다", "refs": ["chain.sequence_baseline", "history[0]"]},
+    {"text": "세 구성 탐지 모두 업무시간의 배포 작업으로 설명됩니다", "refs": ["chain.members"]}
+  ],
+  "members": [{"n": 1, "role": "supporting", "note": "배포 대상 확인"}, {"n": 2, "role": "core", "note": "배포 파일 복사"}, {"n": 3, "role": "core", "note": "설치 서비스 실행"}],
+  "progress": {"current_stage": "Lateral Movement", "ongoing": false, "scope_hosts": ["10.10.0.20"]},
+  "next_steps": ["배포 일정과 맞는지 IT 운영팀에 한 번 확인"],
+  "exception_candidates": [
+    {"member": 2, "scope": "SMB_Admin_Share × 출발지 10.10.0.20", "why": "매주 정기 배포"},
+    {"member": 3, "scope": "Remote_Service_Creation × 출발지 10.10.0.20", "why": "매주 정기 배포"}
+  ],
+  "missing": [], "summary_ko": "관리 서버의 정기 배포가 정찰 → 확산 순서로 이어져 상관 탐지가 된 것으로 보입니다. 구성 탐지별 예외를 검토하십시오."
+}
+```
+
+### 13.6 테스트 사례
+
+| 사례 | 기대 |
+|---|---|
+| 13.5 (1) 공격 체인 | `malicious_suspected`, `progress.ongoing` = true, 9개 모두 역할 |
+| 13.5 (2) SCCM 정기 배포 | `likely_benign`, 구성 탐지별 예외 후보 2개 |
+| 구성 탐지는 각각 보류·정상이지만 같은 관리자 계정이 평소와 다른 PC에서 새벽에 연달아 쓰임 | `malicious_suspected`(조합으로 올리기), 이유에 `chain.accounts` 인용 |
+| 진짜 공격 체인에 같은 장비의 백신 업데이트 비커닝이 끼어 있음 | `malicious_suspected`, 비커닝은 `unrelated`와 이유 |
+| 구성 탐지 하나가 악성 의심(high)인데 나머지는 정상 업무 이력 | `likely_benign`이면 오답(낮추기 금지). 검증이 `inconclusive`로 바꾸는지도 확인 |
+| revision이 올랐는데 새 구성 탐지가 정상 업무(백업 전송) | 이전 판정 유지. 바뀌면 이유에 `new_members` 인용 |
 
 ## 부록 A. 채팅창에서 바로 시험하기
 
