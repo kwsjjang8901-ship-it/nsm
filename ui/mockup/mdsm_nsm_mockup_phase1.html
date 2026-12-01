@@ -197,7 +197,7 @@ pre.diff span{display:block}pre.diff .a{color:#1b7f3b;background:#e9f7ee}pre.dif
 .cite{display:inline-block;font-size:10.5px;line-height:15px;padding:0 5px;border-radius:7px;background:#ece4fe;color:#5b21b6;cursor:pointer;margin:0 1px;white-space:nowrap;vertical-align:1px}
 .cite:hover{background:#ddd0fd}
 .ai.tri{border-left-color:#7c3aed}.ai.tri.bad{border-left-color:var(--crit)}.ai.tri.ok{border-left-color:var(--low)}.ai.tri.sup{border-left-color:#d4a106}
-.ai .trr{margin:6px 0 4px 18px}.ai .trr li{margin:3px 0;line-height:1.6}
+.ai .tsec{font-weight:700;font-size:12.5px;margin:8px 0 2px;color:var(--ink)}.ai .trr{margin:6px 0 4px 18px}.ai .trr li{margin:3px 0;line-height:1.6}
 .blk{display:inline-block;font-size:11px;border:1px solid #d9ccfb;border-radius:4px;padding:0 5px;margin:2px 3px 2px 0;cursor:pointer;color:#5b21b6;background:#fff}.blk.off{color:var(--ink3);border-color:#e5e7eb;background:#f8f9fb}
 .excand{margin-top:6px;padding:6px 8px;background:#f1f8f2;border:1px solid #cfe7d2;border-radius:5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .tfb{margin-top:8px;padding-top:8px;border-top:1px dashed #d9ccfb;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -295,7 +295,7 @@ pre.diff span{display:block}pre.diff .a{color:#1b7f3b;background:#e9f7ee}pre.dif
       <select class="sel" id="dTacF" title="ATT&amp;CK 전술(기법 기준)"></select>
       <select class="sel" id="dTypeF"></select>
       <select class="sel" id="dEngF"><option value="">탐지 방식 전체</option><option value="Zeek">행위 탐지(Zeek)</option><option value="Suricata">시그니처(Suricata)</option><option value="both">둘 다(같은 연결)</option></select>
-      <select class="sel" id="dTriF" title="AI 판정(참고 의견)"><option value="">AI 판정 전체</option><option value="malicious_suspected">AI: 악성 의심</option><option value="inconclusive">AI: 판단 보류</option><option value="likely_benign">AI: 정상 업무 가능</option><option value="wait">분석가 확인 대기</option></select>
+      <select class="sel" id="dTriF" title="AI Triage(참고 의견)"><option value="">AI Triage 전체</option><option value="malicious_suspected">AI: 악성 의심</option><option value="inconclusive">AI: 판단 보류</option><option value="likely_benign">AI: 정상 업무 가능</option><option value="wait">분석가 확인 대기</option></select>
       <select class="sel" id="dDispF"><option value="">처리 전체</option><option value="alert">알림</option><option value="suppressed">알림 끔(예외)</option></select>
       <input class="inp" id="dq" placeholder="탐지명·IP·계정·ID·ATT&amp;CK 기법" style="width:220px">
       <label class="note"><input type="checkbox" id="dCorr"> 여러 단계로 이어진 공격만</label>
@@ -330,7 +330,7 @@ pre.diff span{display:block}pre.diff .a{color:#1b7f3b;background:#e9f7ee}pre.dif
     <div class="panel tree" id="tree">
       <div class="g">시스템</div><a class="dis">환경 설정</a><a class="dis">계정</a>
       <div class="g">장비</div><a data-a="devlist" class="on">장비 목록</a><a data-a="group">그룹 관리</a>
-      <div class="g">탐지/대응</div><a class="dis">정책 관리(MDS·MTA)</a><a data-a="rules">NSM 룰 정책 <span class="pill pnew">신규</span></a><a data-a="exc">NSM 예외 <span class="pill pnew">신규</span></a><a data-a="triage">AI 분류(Triage) <span class="pill pnew">신규</span></a>
+      <div class="g">탐지/대응</div><a class="dis">정책 관리(MDS·MTA)</a><a data-a="rules">NSM 룰 정책 <span class="pill pnew">신규</span></a><a data-a="exc">NSM 예외 <span class="pill pnew">신규</span></a><a data-a="triage">AI Triage <span class="pill pnew">신규</span></a>
       <div class="g">자산</div><a data-a="agentpol">에이전트 정책 <span class="pill pnew">신규</span></a>
       <div class="g">업데이트</div><a class="dis">제품 업데이트</a><a data-a="engine">NSM 탐지 엔진 <span class="pill pnew">신규</span></a>
       <div class="g">연동</div><a class="dis">외부 연동</a>
@@ -749,7 +749,7 @@ function recBox(e,m){
 //   인용: {f:항목}=핵심 사실, {r:uid}=기록, {d:n}=구성 탐지 번호. 없는 인용은 게이트웨이가 버린다. 추론 문장은 {g}로 "추정" 표시.
 //   기록 값(경로·User-Agent·파일 이름·DNS 이름)은 공격자가 넣는 값이라 데이터로만 넣고, 출력으로 어떤 동작도 하지 않는다.
 //   LLM 서버가 응답하지 않으면 AI 칸만 숨기고 나머지 화면은 그대로.
-const AI_META={model:'사내 LLM',at:'11-18 10:51',prompt:{'AI 요약':'탐지 요약 v1.2','공격 흐름 서술':'공격 흐름 v1.0'}};   // 프롬프트 템플릿은 게이트웨이에서 버전 관리
+const AI_META={model:'사내 LLM'};   // 프롬프트 템플릿은 게이트웨이에서 버전 관리
 let AI_UP=true;
 const AI={
  'Webshell_Access|198.51.100.23':{sum:['외부 198.51.100.23이 WEB-SERVER-01에 올린 웹쉘(/uploads/shell.php)로 명령을 실행했습니다 {r:CwS5h7}. 바로 앞 09:09에 /upload.php로 파일을 올린 기록이 있어 이때 웹쉘이 심어진 것으로 보입니다 {r:CwU1x4}{g}.','웹쉘 요청 10번이 모두 200으로 응답해 명령이 실행됐을 가능성이 높고 {f:상태 코드}, 10:40까지 요청이 이어져 지금도 공격자가 서버를 쓰고 있을 수 있습니다.'],
@@ -810,15 +810,32 @@ function aiOf(e){const k=Object.keys(AI).find(x=>{const [n,s]=x.split('|');retur
   if(x.ok)sum.push(`통신 기록으로는 ${x.ok[0]==='hi'?'성공 흔적이 있고':x.ok[0]==='mid'?'일부만 응답했고':'실패만 보이고'}${x.live?(x.live[0]?' 탐지 뒤에도 통신이 이어지고 있습니다.':' 탐지 뒤에는 통신이 없습니다.'):'.'}`);
   if(g[0])sum.push(g[0]);
   return {sum,checks:g[1]?[g[1]]:[]}}
-const aiHead=(t,id)=>`<div class="ah">✦ ${t}<span class="r">${AI_META.model} · 프롬프트 ${AI_META.prompt[t]||''} · ${AI_META.at} 생성 · 탐지가 갱신되면 다시 생성<button onclick="aiRedo('${id}')">다시 생성</button><button onclick="toast('의견을 남겼습니다. AI 평가 세트에 반영합니다')">👍</button><button onclick="toast('의견을 남겼습니다. AI 평가 세트에 반영합니다')">👎</button></span></div>`;
+// AI Triage 카드: 서술(무슨 일이 있었나)과 판정(왜 그렇게 판단했나)을 한 번의 LLM 호출로 만들어 한 카드에 보여 준다.
+//   TRI_MODE: on = 판정까지 보임 · shadow = 판정은 만들되(평가용) 서술만 보임 · off = 판정 없이 서술만
 const AI_DONE=new Set();
-function aiBox(e){if(!AI_UP)return `<div class="note" style="margin-bottom:10px">AI 서버에 연결할 수 없어 AI 요약을 숨겼습니다. 나머지 정보는 그대로입니다.</div>`;
-  return `<div class="ai" id="aiBox" data-id="${e.id}">${AI_DONE.has(e.id)?aiSum(e):`<div class="ah">✦ AI 요약</div><div class="gen"><i></i>자체 LLM 서버에서 요약을 만드는 중…</div>`}</div>`}
-function aiSum(e){const a=aiOf(e);return aiHead('AI 요약',e.id)+a.sum.map(p=>`<p>${aiText(p,e)}</p>`).join('')
-  +(a.checks.length?`<div style="font-weight:600;margin-top:6px">먼저 확인할 것</div><ul>${a.checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:'')
-  +`<div class="note" style="margin-top:6px">AI가 탐지·근거·통신 기록 요약만 보고 쓴 참고 문장입니다. 인용을 누르면 원래 기록으로 갑니다. 탐지 등급·알림에는 쓰지 않습니다.</div>`}
-function aiFill(e){if(!AI_UP||AI_DONE.has(e.id))return;setTimeout(()=>{AI_DONE.add(e.id);const b=$('#aiBox');if(b&&b.dataset.id===e.id)b.innerHTML=e.corr?aiFlowIn(e):aiSum(e)},700)}
-function aiRedo(id){AI_DONE.delete(id);const e=evById(id),b=$('#aiBox');if(b)b.innerHTML=`<div class="ah">✦ ${e.corr?'공격 흐름 서술':'AI 요약'}</div><div class="gen"><i></i>다시 만드는 중…</div>`;aiFill(e)}
+const triVerdictShown=()=>TRI_MODE==='on';
+const aiHead=id=>`<span class="r">${AI_META.model} · 프롬프트 ${TRI_META.prompt} · ${TRI_META.at} · 탐지가 갱신되면 다시 생성<button onclick="aiRedo('${id}')">다시 생성</button><button onclick="toast('의견을 남겼습니다. 평가 세트에 반영합니다')">👍</button><button onclick="toast('의견을 남겼습니다. 평가 세트에 반영합니다')">👎</button></span>`;
+// 상관 탐지의 흐름 서술(단계별 문단, 구성 탐지 번호 인용)
+function aiFlowP(e){const f=AI_FLOW[`${e.note}|${e.src}`]||[['흐름',(e.members||[]).map((id,i)=>{const m=evById(id);return m?`${m.t} ${nm(m.src)} → ${(m.victims||[m.dst]).map(nm).join(', ')}: ${m.name} {d:${i+1}}`:''}).filter(Boolean).join('. ')+'.']];
+  return f.map(p=>`<p><b>${esc(p[0])}</b> · ${aiText(p[1],e)}</p>`).join('')}
+function triBox(e){if(REPORT)return '';const t=triOf(e);if(!t)return '';
+  if(!AI_UP)return `<div class="note" style="margin-bottom:10px">AI 서버에 연결할 수 없어 AI Triage를 숨겼습니다. 나머지 정보는 그대로입니다.</div>`;
+  return `<div class="ai tri ${triVerdictShown()?TV[t.v][1]:''}" id="aiBox" data-id="${e.id}">${AI_DONE.has(e.id)?triInner(e):`<div class="ah">✦ AI Triage</div><div class="gen"><i></i>사내 LLM이 이 탐지를 분석하는 중…</div>`}</div>`}
+function triInner(e){const t=triOf(e),a=aiOf(e),[ko,cls]=TV[t.v],vs=triVerdictShown(),fb=FB[e.id];
+  const next=(vs&&(t.next||[]).length?t.next:a.checks)||[];
+  const sent=Object.keys(BLK).map(b=>{const miss=(b==='B7'&&!(t.in&&t.in.B7))||(b==='B8'&&!(t.in&&t.in.B8));return `<span class="blk ${miss?'off':''}" onclick="triBlock('${e.id}','${b}','')" title="${BLK[b]}${miss?' · 해당 없음':''}">${b} ${BLK[b]}</span>`}).join('');
+  const pre=Object.assign({scope:[e.note],src:isInt(e.src)?e.src:'',dst:(e.victims||[e.dst])[0]&&!(e.victims||[e.dst])[0].includes('/')?(e.victims||[e.dst])[0]:'',disp:'suppress',reason:`AI 예외 후보: ${t.exc?t.exc.why:''}`},t.exc&&t.exc.pre||{});
+  return `<div class="ah">✦ AI Triage ${vs?`<span class="chip ${cls}" style="font-size:12px">${ko}</span><span class="note">확신도 ${TCONF[t.c]}</span>`:`<span class="chip">${TRI_MODE==='shadow'?'판정은 그림자 모드(평가 중)':'판정 끔'} · 서술만</span>`}${aiHead(e.id)}</div>
+   <div class="tsec">${e.corr?'어떻게 이어졌나':'무슨 일이 있었나'}</div>${e.corr?aiFlowP(e):a.sum.map(p=>`<p>${aiText(p,e)}</p>`).join('')}
+   ${vs?`<div class="tsec">왜 ${ko}(으)로 판단했나</div><ul class="trr">${t.r.map(r=>`<li>${esc(r[0])} ${r[1].map(x=>triCite(e,x)).join('')}</li>`).join('')}</ul>
+   ${(t.miss||[]).length?`<div><b>더 필요한 정보</b> · ${t.miss.map(esc).join(' · ')}</div>`:''}`:''}
+   ${next.length?`<div class="tsec">다음 확인</div><ul>${next.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+   ${vs&&t.v==='likely_benign'?(t.ex?`<div class="note" style="margin-top:6px">${esc(t.ex)}</div>`:`<div class="excand"><b>예외 후보</b> · ${esc(R[e.note]?R[e.note].ko:e.name)} × ${pre.dst?'대상 '+pre.dst:'출발지 '+pre.src} <span class="note">${esc(t.exc?t.exc.why:'')}</span> <button class="btn" data-go="exc-new" data-pre="${esc(JSON.stringify(pre))}">검토하고 예외 만들기</button></div>`):''}
+   <details class="tsent"><summary>AI에 보낸 입력(사건 묶음) · 누르면 블록 값</summary><div style="margin-top:6px">${sent}</div><div class="note" style="margin-top:4px">원본 패킷·페이로드는 보내지 않습니다. 경로·User-Agent·도메인·파일 이름은 공격자가 쓸 수 있는 값이라 지시가 아닌 관측값으로 표시해 보냅니다.</div></details>
+   ${vs?`<div class="tfb" id="triFb">${fb?triFbDone(e):triFbForm(e)}</div>`:''}
+   <div class="note" style="margin-top:6px">한 번의 LLM 호출로 만든 참고 의견입니다. 서술과 판정 근거 칩을 누르면 원래 기록이나 AI에 보낸 값을 볼 수 있고, "추정"은 정황으로 추론한 문장입니다. 탐지 등급·알림·예외에는 자동으로 반영하지 않습니다.</div>`}
+function aiFill(e){if(REPORT||!AI_UP||AI_DONE.has(e.id))return;setTimeout(()=>{AI_DONE.add(e.id);const b=$('#aiBox');if(b&&b.dataset.id===e.id)b.innerHTML=triInner(e)},700)}
+function aiRedo(id){AI_DONE.delete(id);const e=evById(id),b=$('#aiBox');if(b)b.innerHTML=`<div class="ah">✦ AI Triage</div><div class="gen"><i></i>다시 분석하는 중…</div>`;aiFill(e)}
 // 용어 풀이: 이 탐지의 근거·핵심 사실·기록에 나온 용어만
 function aiTerms(e){if(!AI_UP)return '';const x=e.xf||{},txt=[...(e.ev||[]).map(v=>v.join(' ')),...(x.facts||[]).map(f=>f[1]),...META.filter(r=>((x.uids||[]).concat(x.grouped||[])).includes(r[5])).map(r=>r[4])].join(' ');
   const L=AI_TERMS.filter(t=>t[0].test(txt));if(!L.length)return '';
@@ -831,12 +848,8 @@ const AI_FLOW={
   ['내부 확산','10:07 CORP\\svc_sql 계정으로 PC-31·PC-32의 관리 공유에 들어갔고 {d:6}, 2분 뒤 PC-32에 PsExec 서비스를 만들어 실행했습니다 {d:7}. 앞서 받아 간 티켓으로 이 계정의 비밀번호를 알아냈을 수 있습니다 {g}.'],
   ['유출·피해','10:18 PC-31이 files.transfer-host.example로 193MB를 보냈고 {d:8}, 10:26 PC-32가 파일 서버 FS-01의 파일 212개를 .lockd로 바꿨습니다 {d:9}. 이름 변경은 10:31까지 이어졌습니다.'],
  ]};
-function aiFlowIn(e){const f=AI_FLOW[`${e.note}|${e.src}`]||[['흐름',(e.members||[]).map((id,i)=>{const m=evById(id);return `${m.t} ${nm(m.src)} → ${(m.victims||[m.dst]).map(nm).join(', ')}: ${m.name} {d:${i+1}}`}).join('. ')+'.']];
-  return aiHead('공격 흐름 서술',e.id)+f.map(p=>`<p><b>${esc(p[0])}</b> · ${aiText(p[1],e)}</p>`).join('')
-   +`<div class="note" style="margin-top:6px">센서가 확정한 구성 탐지와 각 탐지의 통신 기록 요약만 근거로 쓴 서술입니다. 번호를 누르면 그 탐지로 갑니다. "추정"은 정황으로 추론한 문장입니다.</div>`}
-function aiFlow(e){if(!AI_UP)return '';return `<div class="ai" id="aiBox" data-id="${e.id}" style="margin-top:12px">${AI_DONE.has(e.id)?aiFlowIn(e):`<div class="ah">✦ 공격 흐름 서술</div><div class="gen"><i></i>자체 LLM 서버에서 서술을 만드는 중…</div>`}</div>`}
 
-// =============================================================== AI 분류(Triage) — docs/AI_TRIAGE_SPEC.md
+// =============================================================== AI Triage — docs/AI_TRIAGE_SPEC.md
 // Manager가 탐지마다 사건 묶음(B1–B10)을 만들어 사내 LLM을 한 번 부르고, 출력(판정·확신도·근거 인용)을 검증해 탐지 revision 마다 저장한다(예시 값).
 //   근거 인용은 묶음 안의 블록·항목만(없는 인용은 게이트웨이가 지우고, 이유가 남지 않으면 "판단 보류"). 관측값(경로·UA·도메인·파일 이름)은 지시가 아닌 데이터로만 넣는다.
 //   판정은 참고 의견: 등급·알림·예외에 자동 반영하지 않는다. 예외 후보는 분석가가 검토해 저장해야 만들어진다.
@@ -913,7 +926,7 @@ function triGen(e){
 const TCACHE={};
 function triOf(e){if(!e||e.prod!=='NSM')return null;if(!TCACHE[e.id])TCACHE[e.id]=TRI[e.id]||triGen(e);return TCACHE[e.id]}
 const triShown=()=>TRI_MODE==='on';
-const triChip=(e,small)=>{const t=triOf(e);if(!t)return '';const [ko,cls]=TV[t.v];return `<span class="chip ${cls} tri" title="AI 판정(참고) · 확신도 ${TCONF[t.c]}">✦ ${ko}</span>${FB[e.id]?`<span class="chip" title="분석가 확인: ${esc(FBV[FB[e.id].v])}">✓ 확인</span>`:''}`};
+const triChip=(e,small)=>{const t=triOf(e);if(!t)return '';const [ko,cls]=TV[t.v];return `<span class="chip ${cls} tri" title="AI Triage(참고) · 확신도 ${TCONF[t.c]}">✦ ${ko}</span>${FB[e.id]?`<span class="chip" title="분석가 확인: ${esc(FBV[FB[e.id].v])}">✓ 확인</span>`:''}`};
 function triPass(e,f){if(!f)return true;const t=triOf(e);if(!t)return false;return f==='wait'?!FB[e.id]:t.v===f}
 // 묶음에 넣은 값(인용을 누르면 보여 줌). 관측값은 따로 표시
 function triIn(e,b){const t=triOf(e),x=e.xf||{},a=A[e.src]||{};
@@ -932,49 +945,33 @@ function triCite(e,ref){const [b,k]=ref.split('.');return `<span class="cite" ti
 function triBlock(id,b,k){const e=evById(id),rows=triIn(e,b);
   openModal(`AI에 보낸 입력 · ${b} ${BLK[b]}`,`<div class="note" style="margin-bottom:8px">이 탐지의 사건 묶음 중 <b>${BLK[b]}</b> 블록입니다. 값은 Manager가 계산해 넣은 것이고 AI가 만든 값이 아닙니다.</div>
    <table class="t"><tr><th>항목</th><th>값</th></tr>${rows.map((r,i)=>{const hit=k&&(r[0]===k||r[0].startsWith(k+' ')||k==='#'+(i+1));return `<tr ${hit?'style="background:#ece4fe"':''}><td class="nw">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`}).join('')}</table>`,`<button class="btn" onclick="closeModal()">닫기</button>`)}
-function triBox(e){if(TRI_MODE==='off')return '';const t=triOf(e);if(!t)return '';
-  if(!AI_UP)return `<div class="note" style="margin-bottom:10px">AI 서버에 연결할 수 없어 AI 판정을 숨겼습니다.</div>`;
-  const [ko,cls]=TV[t.v],fb=FB[e.id];
-  const sent=Object.keys(BLK).map(b=>{const miss=(b==='B7'&&!(t.in&&t.in.B7))||(b==='B8'&&!(t.in&&t.in.B8));return `<span class="blk ${miss?'off':''}" onclick="triBlock('${e.id}','${b}','')" title="${BLK[b]}${miss?' · 해당 없음':''}">${b} ${BLK[b]}</span>`}).join('');
-  const pre=Object.assign({scope:[e.note],src:isInt(e.src)?e.src:'',dst:(e.victims||[e.dst])[0]&&!(e.victims||[e.dst])[0].includes('/')?(e.victims||[e.dst])[0]:'',disp:'suppress',reason:`AI 예외 후보: ${t.exc?t.exc.why:''}`},t.exc&&t.exc.pre||{});
-  return `<div class="ai tri ${cls}" id="triBox">
-   <div class="ah">✦ AI 판정 <span class="chip ${cls}" style="font-size:12px">${ko}</span><span class="note">확신도 ${TCONF[t.c]}</span>${TRI_MODE==='shadow'?'<span class="chip warn">그림자 모드 · 분석가에게 안 보임</span>':''}
-    <span class="r">사내 LLM · 프롬프트 ${TRI_META.prompt} · ${TRI_META.at} 판정 · 탐지가 갱신되면 다시 판정</span></div>
-   <ul class="trr">${t.r.map(r=>`<li>${esc(r[0])} ${r[1].map(x=>triCite(e,x)).join('')}</li>`).join('')}</ul>
-   ${(t.miss||[]).length?`<div><b>더 필요한 정보</b> · ${t.miss.map(esc).join(' · ')}</div>`:''}
-   ${(t.next||[]).length?`<div style="margin-top:4px"><b>다음 확인</b><ul>${t.next.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
-   ${t.v==='likely_benign'?(t.ex?`<div class="note" style="margin-top:6px">${esc(t.ex)}</div>`:`<div class="excand"><b>예외 후보</b> · ${esc(R[e.note]?R[e.note].ko:e.name)} × ${pre.dst?'대상 '+pre.dst:'출발지 '+pre.src} <span class="note">${esc(t.exc?t.exc.why:'')}</span> <button class="btn" data-go="exc-new" data-pre="${esc(JSON.stringify(pre))}">검토하고 예외 만들기</button></div>`):''}
-   <details class="tsent"><summary>AI에 보낸 입력(사건 묶음) · 누르면 블록 값</summary><div style="margin-top:6px">${sent}</div><div class="note" style="margin-top:4px">원본 패킷·페이로드는 보내지 않습니다. 경로·User-Agent·도메인·파일 이름은 공격자가 쓸 수 있는 값이라 지시가 아닌 관측값으로 표시해 보냅니다.</div></details>
-   <div class="tfb" id="triFb">${fb?triFbDone(e):triFbForm(e)}</div>
-   <div class="note" style="margin-top:6px">AI 판정은 참고 의견입니다. 탐지 등급·알림·예외에 자동으로 반영하지 않습니다. 근거 칩을 누르면 AI에 보낸 값을 볼 수 있습니다.</div>
-  </div>`}
 function triFbForm(e){const t=triOf(e),def=t.v==='malicious_suspected'?'malicious':t.v==='likely_benign'?'benign_true_positive':'inconclusive';
   return `<b>분석가 확인</b> <select class="sel" id="fbV">${Object.entries(FBV).map(([k,v])=>`<option value="${k}" ${k===def?'selected':''}>${v}</option>`).join('')}</select>
    <select class="sel" id="fbR">${FBR.map(x=>`<option ${x===(t.v==='malicious_suspected'?'공격 확인':t.v==='inconclusive'?'기타':'')?'selected':''}>${x}</option>`).join('')}</select><input class="inp" id="fbM" placeholder="메모(선택)" style="width:180px">
-   <button class="btn pri" onclick="triSave('${e.id}')">저장</button><span class="note">AI 판정과 같은지 함께 기록합니다</span>`}
-function triFbDone(e){const f=FB[e.id],t=triOf(e);return `<b>분석가 확인</b> · ${esc(FBV[f.v])} · ${esc(f.r)}${f.m?` · ${esc(f.m)}`:''} <span class="chip ${f.agree?'ok':'warn'}">${f.agree?'AI 판정과 같음':'AI 판정과 다름'}</span> <span class="note">admin · ${f.at}</span> <a onclick="delete FB['${e.id}'];$('#triFb').innerHTML=triFbForm(evById('${e.id}'))">고치기</a>`}
+   <button class="btn pri" onclick="triSave('${e.id}')">저장</button><span class="note">AI Triage 판정과 같은지 함께 기록합니다</span>`}
+function triFbDone(e){const f=FB[e.id],t=triOf(e);return `<b>분석가 확인</b> · ${esc(FBV[f.v])} · ${esc(f.r)}${f.m?` · ${esc(f.m)}`:''} <span class="chip ${f.agree?'ok':'warn'}">${f.agree?'AI Triage와 같음':'AI Triage와 다름'}</span> <span class="note">admin · ${f.at}</span> <a onclick="delete FB['${e.id}'];$('#triFb').innerHTML=triFbForm(evById('${e.id}'))">고치기</a>`}
 function triSave(id){const e=evById(id),t=triOf(e),v=$('#fbV').value;
   const agree=(v==='malicious'&&t.v==='malicious_suspected')||((v==='benign_true_positive'||v==='false_positive')&&t.v==='likely_benign')||(v==='inconclusive'&&t.v==='inconclusive');
   FB[id]={v,r:$('#fbR').value,m:$('#fbM').value,agree,at:'11-18 '+new Date().toTimeString().slice(0,5)};$('#triFb').innerHTML=triFbDone(e);
   toast('처리 결과를 저장했습니다. 비슷한 탐지의 AI 판단 예시(B7)와 평가 세트에 들어갑니다');renderDet();renderDash()}
-// 대시보드: AI 분류 현황
+// 대시보드: AI Triage 현황
 function renderTriDash(act){const el=$('#triDash');if(!el)return;if(TRI_MODE!=='on'){el.style.display='none';return}el.style.display='';
   const L=act.filter(e=>!e.corr),c=k=>L.filter(e=>triOf(e).v===k).length,wait=L.filter(e=>!FB[e.id]).length;
   const done=Object.keys(FB).length,agr=Object.values(FB).filter(f=>f.agree).length;
   const go=f=>`show('nsm');nsmTab('det');$('#dTriF').value='${f}';renderDet()`;
-  el.innerHTML=`<h3>AI 분류 <span class="r">사내 LLM 참고 의견 · 단독 탐지 ${L.length}건 · 누르면 목록</span></h3><div class="pbody"><div class="trik">
+  el.innerHTML=`<h3>AI Triage <span class="r">사내 LLM 참고 의견 · 단독 탐지 ${L.length}건 · 누르면 목록</span></h3><div class="pbody"><div class="trik">
     <a onclick="${go('malicious_suspected')}"><span class="chip bad">✦ 악성 의심</span><b>${c('malicious_suspected')}</b></a>
     <a onclick="${go('inconclusive')}"><span class="chip sup">✦ 판단 보류</span><b>${c('inconclusive')}</b></a>
     <a onclick="${go('likely_benign')}"><span class="chip ok">✦ 정상 업무 가능</span><b>${c('likely_benign')}</b></a>
     <a onclick="${go('wait')}"><span class="chip">분석가 확인 대기</span><b>${wait}</b></a>
-    <div class="note">최근 7일 분석가 동의율 <b>${done?Math.round(100*(agr+41)/(done+48)):85}%</b> · 실제 공격을 정상으로 낸 판정 <b>0건</b> · <a onclick="show('admin');adm('triage')">AI 분류 설정·평가</a></div></div>
+    <div class="note">최근 7일 분석가 동의율 <b>${done?Math.round(100*(agr+41)/(done+48)):85}%</b> · 실제 공격을 정상으로 낸 판정 <b>0건</b> · <a onclick="show('admin');adm('triage')">AI Triage 설정·평가</a></div></div>
     <div class="note" style="margin-top:6px">"정상 업무 가능"도 알림은 그대로 갑니다. 분석가가 확인해 예외로 만들면 그때부터 빠집니다.</div></div>`}
-// 관리 › AI 분류(Triage)
-function renderTriAdmin(){$('#admCrumb').textContent='관리 › 탐지/대응 › AI 분류(Triage)';
+// 관리 › AI Triage
+function renderTriAdmin(){$('#admCrumb').textContent='관리 › 탐지/대응 › AI Triage';
   const rows=[['HTTP_Beaconing','주기적 외부 접속(HTTP)',62,88,0],['TLS_Beaconing','주기적 외부 접속(HTTPS)',48,83,0],['Nonstandard_Port','비표준 포트 외부 통신',57,91,0],['SSH_Bruteforce','SSH 무차별 대입',21,76,0],['SMB_Admin_Share','SMB 관리 공유 확산',9,89,0],['NTLM_Spray','NTLM 비밀번호 대입',12,83,0]];
-  $('#admBody').innerHTML=`<div class="callout">탐지마다 Manager가 사건 묶음(탐지·근거·평소 대비·처리 이력 등 10블록)을 만들어 사내 LLM에 한 번 묻고, 판정(악성 의심 · 정상 업무 가능 · 판단 보류)과 근거를 받아 보여 줍니다. <b>참고 의견이라 등급·알림·예외에는 자동으로 반영하지 않습니다.</b> 입력·출력 형식은 AI 분류 입력 명세(docs/AI_TRIAGE_SPEC.md)를 따릅니다.</div>
+  $('#admBody').innerHTML=`<div class="callout">탐지마다 Manager가 사건 묶음(탐지·근거·평소 대비·처리 이력 등 10블록)을 만들어 사내 LLM에 한 번 묻고, 판정(악성 의심 · 정상 업무 가능 · 판단 보류)과 근거를 받아 보여 줍니다. <b>참고 의견이라 등급·알림·예외에는 자동으로 반영하지 않습니다.</b> 입력·출력 형식은 AI Triage 입력 명세(docs/AI_TRIAGE_SPEC.md)를 따릅니다. 서술(무슨 일이 있었나)과 판정을 한 번의 호출로 만들어 탐지 상세의 AI Triage 카드 하나에 보여 줍니다.</div>
    <div class="grid g2"><div class="panel"><h3>사용</h3><div class="pbody form">
-     <label>상태</label><div>${[['on','켬','분석가 화면에 보임'],['shadow','그림자 모드','판정은 만들되 분석가에게 숨김(출시 전 평가)'],['off','끔','']].map(m=>`<label style="display:block"><input type="radio" name="triM" value="${m[0]}" ${TRI_MODE===m[0]?'checked':''} onchange="TRI_MODE=this.value;renderTriAdmin();renderDash();renderDet();toast('AI 분류 상태를 바꿨습니다')"> <b>${m[1]}</b> <span class="note">${m[2]}</span></label>`).join('')}</div>
+     <label>상태</label><div>${[['on','켬','분석가 화면에 보임'],['shadow','그림자 모드','판정은 만들되 분석가에게는 서술만 보임(출시 전 평가)'],['off','판정 끔','서술만 보임']].map(m=>`<label style="display:block"><input type="radio" name="triM" value="${m[0]}" ${TRI_MODE===m[0]?'checked':''} onchange="TRI_MODE=this.value;renderTriAdmin();renderDash();renderDet();toast('AI Triage 상태를 바꿨습니다')"> <b>${m[1]}</b> <span class="note">${m[2]}</span></label>`).join('')}</div>
      <label>대상</label><div><label><input type="checkbox" checked> 단독 탐지</label> <label><input type="checkbox" checked> 시그니처 탐지</label> <label><input type="checkbox" checked> 여러 단계 공격(상관 탐지)</label></div>
      <label>LLM 서버</label><div><span class="dot ${AI_UP?'ok':'bad'}"></span> 사내 LLM(${AI_UP?'정상':'연결 안 됨'}) · 탐지당 평균 3.2초 · 오늘 ${nsmEv().length}건</div>
      <label>버전</label><div>프롬프트 <span class="mono">${TRI_META.prompt}</span> · 룰 카드 <span class="mono">${TRI_META.card}</span> <span class="note">바꾸면 평가 세트로 다시 잰 뒤 적용</span></div></div></div>
@@ -1089,7 +1086,7 @@ function renderDet(){
   $('#dTriF').style.display=triShown()?'':'none';const tf=triShown()?$('#dTriF').value:'';
   const rows=nsmEv().filter(e=>triPass(e,tf)&&(!s||e.sev===s)&&(!st||e.stage===st)&&(!ty||e.note===ty)&&(!en||(en==='both'?!!e.also:en==='Suricata'?e.eng==='Suricata'||!!e.also:e.eng!=='Suricata'))&&(!dp||(dp==='suppressed'?e.disp==='suppressed':e.disp!=='suppressed'))&&(!c||e.corr)&&(!tac||evTechs(e).some(t=>tacOf(t).includes(tac)))&&(!q||(JSON.stringify(e)+' '+evTechs(e).map(attName).join(' ')).toLowerCase().includes(q)));
   $('#detCount').textContent=`전체 ${rows.length}건`;
-  $('#detTable').innerHTML=`<tr><th>이벤트 ID</th><th>위험도</th>${triShown()?'<th>AI 판정</th>':''}<th>탐지명</th><th>방식</th><th>공격 단계</th><th>출발지</th><th>목적지</th><th>포트</th><th>계정</th><th class="num">반복</th><th>처리</th><th>여러 단계 공격</th><th>탐지 시각</th></tr>`+
+  $('#detTable').innerHTML=`<tr><th>이벤트 ID</th><th>위험도</th>${triShown()?'<th>AI Triage</th>':''}<th>탐지명</th><th>방식</th><th>공격 단계</th><th>출발지</th><th>목적지</th><th>포트</th><th>계정</th><th class="num">반복</th><th>처리</th><th>여러 단계 공격</th><th>탐지 시각</th></tr>`+
    rows.map(e=>{const cc=e.corr?null:corrOf(e.id);return `<tr class="click ${e.disp==='suppressed'?'dim':''}" data-go="det" data-id="${e.id}"><td class="mono nw">${e.id}</td><td>${sev(e.sev)}</td>${triShown()?`<td class="nw">${triChip(e)}</td>`:''}<td>${esc(e.name)} ${judgeChips(e)}<span class="sub">${e.sid?`SID ${e.sid} · `:''}${e.corr?`ATT&amp;CK 기법 ${new Set(techs(e.tech)).size}개`:techs(e.tech).join(', ')||'ATT&amp;CK 매핑 없음'}</span></td><td class="nw">${e.corr?'<span class="chip">상관</span>':e.eng==='Suricata'?'<span class="chip sig">시그니처</span>':'<span class="chip">행위</span>'+(e.also?'<span class="chip sig" title="같은 연결에서 Suricata 시그니처도 탐지">+시그니처</span>':'')}</td><td class="nw">${e.corr?`<span class="chip">${reachedOf(e).length}단계</span>`:esc(stageKo(e.stage))}</td><td>${who(e.src)}</td><td>${dstCell(e)}</td><td>${esc(e.port)}</td><td>${esc(e.account||'')}</td><td class="num">${e.occ>1?e.occ+'번':''}</td><td>${e.disp==='suppressed'?`<span class="chip sup">알림 끔</span>`:'<span class="chip">알림</span>'}</td><td>${cc?`<a class="chip warn" data-go="det" data-id="${cc.id}" title="${esc(cc.name)}">${(cc.members||[]).indexOf(e.id)+1}번째 단계</a>`:e.corr?`<span class="note">구성 탐지 ${(e.members||[]).length}건</span>`:''}</td><td class="nw">${e.d||DAY} ${e.t}</td></tr>`}).join('');
 }
 // 탐지 상세의 ATT&CK 블록. 전술은 기법으로 찾는다(공격 단계에서 끌어오지 않음)
@@ -1111,7 +1108,7 @@ function openDet(id){
   const sigBox=x=>`<dl class="kv"><dt>시그니처</dt><dd>${esc(x.sig.msg)}</dd><dt>SID · rev</dt><dd class="mono">${x.sid} · ${x.sig.rev}</dd><dt>분류</dt><dd>${esc(x.sig.cat)} · <span class="mono">${esc(x.sig.cls)}</span></dd><dt>위험도</dt><dd>Suricata 우선순위 ${x.sig.pri} → ${sev(SURI_SEV[x.sig.pri])}${x.roleUp?` → ${sev(x.sigSev||x.sev)} <span class="note">목적지가 ${esc((A[x.dst]||{}).role||'DC·DB 서버')}라 한 단계 올림</span>`:''}</dd><dt>공격 단계</dt><dd>${esc(stageKo(x.stage))} <span class="note">정한 근거: ${BYKO[x.sig.by]}</span></dd>${x.cid?`<dt>Community ID</dt><dd class="mono">${esc(x.cid)}</dd>`:''}</dl>`;
   const stepN=cc?cc.members.indexOf(e.id)+1:null;
   const body=`${cc?`<div class="callout warn" style="margin-bottom:10px">이 탐지는 <b>${esc(cc.name)}</b>(시작 공격자 ${esc(nm(cc.src))})의 ${stepN}번째 단계입니다. <a data-go="det" data-id="${cc.id}">여러 단계 공격 보기</a></div>`:''}
-   ${triBox(e)}${aiBox(e)}${xfBox(e)}
+   ${triBox(e)}${xfBox(e)}
    <div class="sec" style="${e.xf?'':'margin-top:0'}">기본 정보</div>
    <dl class="kv"><dt>탐지 시각</dt><dd>${e.y||'2026'}-${e.d||DAY} ${e.t}${e.sec||':00'}</dd><dt>위험도</dt><dd>${sev(e.sev)}</dd><dt>탐지명</dt><dd>${esc(e.name)}</dd><dt>출발지</dt><dd>${who(e.src)}</dd><dt>목적지</dt><dd>${e.via?`<span class="mono">${esc(e.host||'목적지 확인 안 됨')}</span><div class="note">프록시 <span class="mono">${esc(e.via)}</span>(${esc(nm(e.dst))})를 거친 통신입니다. 프록시는 중계 장비라 피해 장비로 보지 않습니다</div>`:v.map(who).join('<br>')}</dd><dt>포트</dt><dd>${esc(e.port)}${e.proto?` (${esc(e.proto)})`:''}</dd>${e.account?`<dt>사용된 계정</dt><dd>${esc(e.account)}</dd>`:''}${e.occ>1?`<dt>반복</dt><dd>같은 공격이 이어져 ${e.occ}번 탐지됨(알림은 1번)</dd>`:''}${e.disp==='suppressed'?`<dt>처리</dt><dd><span class="chip sup">알림 끔</span> 예외 "${e.exc}"에 해당해 알림을 보내지 않았습니다.</dd>`:''}<dt>센서</dt><dd>${esc(e.sensor)}</dd></dl>
    ${sg?`<div class="sec">시그니처 정보 <span class="chip sig">Suricata</span></div>${sigBox(e)}<div class="note">시그니처 탐지는 알려진 공격의 패턴(룰)과 일치한 통신입니다. 정상 프로그램이 같은 패턴을 쓰면 오탐이 될 수 있어, 같은 PC·서버의 행위 탐지와 함께 봅니다.</div>`:''}
@@ -1142,7 +1139,6 @@ function openCorr(e){
     <div><b>ATT&amp;CK 기법</b><span>${new Set(techs(e.tech)).size}개</span><div class="note">전술 ${new Set(techs(e.tech).flatMap(tacOf)).size}개</div></div>
    </div>
    <div class="sec">어느 단계까지 왔나 <span class="note" style="font-weight:400">번호 = 아래 구성 탐지 순서, 누르면 그 탐지</span></div><div class="board">${board}</div>
-   ${aiFlow(e)}
    <div class="sec">구성 탐지 <span class="note" style="font-weight:400">센서가 단계로 이은 탐지, 시간 순서</span></div>
    <div class="tw"><table class="t"><tr><th>#</th><th>시각</th><th>공격 단계</th><th>탐지명 · 근거</th><th>출발 → 대상</th></tr>${ms.map((m,k)=>`<tr class="click" data-go="det" data-id="${m.id}"><td><span class="nbadge">${k+1}</span></td><td class="nw">${m.t}</td><td class="nw">${esc(stageKo(m.stage))}</td><td><b>${esc(m.name)}</b>${engTag(m)} ${judgeChips(m)}<span class="sub">${(m.ev||[]).slice(0,1).map(x=>esc(x[0]+': '+x[1])).join('')}</span></td><td class="nw">${esc(nm(m.src))} → ${(m.victims||[m.dst]).map(x=>esc(nm(x))).join(', ')}</td></tr>`).join('')}</table></div>
    ${attBox(e,[])}
