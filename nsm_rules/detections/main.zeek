@@ -127,6 +127,11 @@ export {
     ## ----------------------------------------------------------------------
     redef record Notice::Info += {
         lm_targets: set[addr] &optional &log;
+        ##  - nsm_targets: 확산이 아닌 룰의 대상 host 집합(스프레이의 인증 서버, 스윕한 host 표본,
+        ##    유출 합산의 상위 목적지). nsm_detection 의 victims 만 채우고 상관에는 쓰지 않는다
+        ##    (lm_targets 와 달리 킬체인 피벗이 되지 않음). nsm_target_count 는 표본이 아닌 실제 수.
+        nsm_targets: set[addr] &optional;
+        nsm_target_count: count &optional;
     };
 
     ## ----------------------------------------------------------------------
@@ -319,6 +324,13 @@ export {
     ##  키마다 실행 내내 한 번만 되고(같은 스캐너의 다음 회차를 놓침) 집계 상태가 비워지지 않는다.
     ##  클러스터 매니저는 epoch_result 없이도 epoch 를 끝낸다.
     global sumstats_epoch_noop: function(ts: time, key: SumStats::Key, result: SumStats::Result);
+
+    ## SumStats 표본(str)에서 대상 주소를 모은다. str 을 "|" 로 나눈 idx 번째 칸이 주소인 것만
+    ##  (예: 스프레이 표본 "계정|대상서버|결과|uid" 는 idx=1, 스윕 표본 "주소" 는 idx=0).
+    global sample_targets: function(samples: vector of SumStats::Observation, idx: count): set[addr];
+    ## 대상 집합을 notice 에 싣는다(nsm_targets·nsm_target_count). 대상이 하나면 dst 도 채운다
+    ##  (notice 단계 예외(알림만 끔)의 목적지 조건이 맞을 수 있게).
+    global set_notice_targets: function(n: Notice::Info, t: set[addr], total: count);
 
     ## 도메인 부분매칭 예외 판정.
     ##  name(관측된 host/SNI)이 allow 집합의 어느 항목과 매칭되면 T.
@@ -587,6 +599,31 @@ function domain_matches(name: string, allow: set[string]): bool
 
 function sumstats_epoch_noop(ts: time, key: SumStats::Key, result: SumStats::Result)
     {
+    }
+
+function sample_targets(samples: vector of SumStats::Observation, idx: count): set[addr]
+    {
+    local out: set[addr] = set();
+    for ( _i, o in samples )
+        {
+        if ( ! o?$str )
+            next;
+        local parts = split_string(o$str, /\|/);
+        if ( |parts| > idx && is_valid_ip(parts[idx]) )
+            add out[to_addr(parts[idx])];
+        }
+    return out;
+    }
+
+function set_notice_targets(n: Notice::Info, t: set[addr], total: count)
+    {
+    if ( |t| == 0 )
+        return;
+    n$nsm_targets = t;
+    n$nsm_target_count = total > |t| ? total : |t|;
+    if ( |t| == 1 && ! n?$dst )
+        for ( a in t )
+            n$dst = a;
     }
 
 function time_bucket(win: interval): string

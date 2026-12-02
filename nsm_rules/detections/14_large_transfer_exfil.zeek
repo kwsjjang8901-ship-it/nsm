@@ -49,6 +49,9 @@ export {
     ## 연결당 집계 갱신 간격(바이트). originator 가 이만큼 더 보낼 때마다 반영한다.
     ##   작을수록 탐지가 빠르고 이벤트가 늘어난다. 임계(exfil_thresholds)보다 충분히 작게.
     const exfil_volume_step = 1024 * 1024 &redef;
+
+    ## 근거·대상에 남길 상위 목적지 수(보낸 양 순, 근사).
+    const exfil_top_dsts = 3 &redef;
 }
 
 ## 추적 중인 연결(uid)별로 이미 반영한 페이로드 바이트.
@@ -60,11 +63,18 @@ event zeek_init()
         $stream="nsm.exfil",
         $apply=set(SumStats::SUM)
     );
+    # 목적지(직접 연결은 주소, 프록시 경유는 목적지 이름). TOPK 는 exfil_volume_step 단위 보고 횟수로
+    #   세므로 보낸 양 순의 근사, UNIQUE 는 고유 목적지 수
+    local r_dst = SumStats::Reducer(
+        $stream="nsm.exfil.dst",
+        $apply=set(SumStats::TOPK, SumStats::UNIQUE),
+        $topk_size=50
+    );
 
     SumStats::create([
         $name             = "nsm-detect-exfil",
         $epoch            = exfil_epoch,
-        $reducers         = set(r),
+        $reducers         = set(r, r_dst),
 
         # SMB와 동일 방식 (호환성 100%)
         $threshold_series = exfil_thresholds,
@@ -87,25 +97,54 @@ event zeek_init()
             if ( NSM::notice_suppressed(Exfil_Volume_Aggregate, nid) )
                 return;
 
-            NSM::write_evidence([
-                $ts=network_time(),
+            # 상위 목적지(보낸 양 순 근사)와 고유 목적지 수
+            local rd = result["nsm.exfil.dst"];
+            local tops: vector of string = vector();
+            local top_ips: set[addr] = set();
+            if ( rd?$topk && rd$num > 0 )
+                {
+                local tk = topk_get_top(rd$topk, exfil_top_dsts);
+                for ( _ti, tv in tk )
+                    {
+                    # topk_get_top 은 마지막 순위가 같은 값을 모두 돌려주므로 개수를 직접 자른다
+                    if ( |tops| >= exfil_top_dsts )
+                        break;
+                    local o = tv as SumStats::Observation;
+                    if ( ! o?$str )
+                        next;
+                    tops += o$str;
+                    if ( is_valid_ip(o$str) )
+                        add top_ips[to_addr(o$str)];
+                    }
+                }
+            local n_dst = rd?$unique ? rd$unique : |tops|;
+
+            local ev = NSM::EvidenceInfo($ts=network_time(),
                 $evidence_id=eid,
                 $note=Exfil_Volume_Aggregate,
                 $src=key$host,
                 $operation="tcp_volume_aggregate",
-                $detail=fmt("sum_bytes=%.0f window=%s", total, exfil_epoch)]);
+                $detail=fmt("sum_bytes=%.0f window=%s top_dsts=%s dst_count=%d", total, exfil_epoch,
+                            |tops| > 0 ? join_string_vec(tops, ",") : "-", n_dst));
+            # 목적지가 한 주소뿐이면 근거 dst 에도 둔다
+            if ( n_dst == 1 && |top_ips| == 1 )
+                for ( ta in top_ips )
+                    ev$dst = ta;
+            NSM::write_evidence(ev);
 
-            NOTICE([
-                $note=Exfil_Volume_Aggregate,
+            local nt = Notice::Info($note=Exfil_Volume_Aggregate,
                 $src=key$host,
                 $msg=fmt("Exfil (volume aggregate): %s sent %.2f MB in %s",
                          key$host,
                          total/(1024.0*1024.0),
                          exfil_epoch),
+                $sub=fmt("top_dsts=%s dst_count=%d", |tops| > 0 ? join_string_vec(tops, ",") : "-", n_dst),
                 $identifier=nid,
                 $suppress_for=suppress_vol_agg,
-                $evidence_id=eid
-            ]);
+                $evidence_id=eid);
+            # 대상: 상위 목적지 중 주소(프록시 경유 목적지 이름은 근거 top_dsts 에만). 수는 고유 목적지 수
+            NSM::set_notice_targets(nt, top_ips, n_dst);
+            NOTICE(nt);
         }
     ]);
 }
@@ -128,6 +167,23 @@ function vol_report(c: connection)
         {
         delete vol_reported[c$uid];
         return;
+        }
+    # 목적지를 먼저 넣는다(임계는 nsm.exfil observe 에서 판정되므로 이번 증가분의 목적지가 포함되게)
+    local label = NSM::conn_via_proxy(c) ? NSM::conn_dest_name(c) : cat(c$id$resp_h);
+    if ( label != "" )
+        {
+        # 보낸 양 비중: exfil_volume_step 단위 1회(최소 1회, 최대 16회)
+        local w = ( cur - prev ) / exfil_volume_step;
+        if ( w < 1 )
+            w = 1;
+        if ( w > 16 )
+            w = 16;
+        local wi = 0;
+        while ( wi < w )
+            {
+            SumStats::observe("nsm.exfil.dst", [$host=c$id$orig_h], [$str=label]);
+            ++wi;
+            }
         }
     SumStats::observe("nsm.exfil", [$host=c$id$orig_h], [$num=cur - prev]);
     vol_reported[c$uid] = cur;

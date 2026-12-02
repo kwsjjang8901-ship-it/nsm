@@ -273,7 +273,7 @@ event beacon_obs(obs: BeaconObs)
                         ival_s, st$consecutive, st$total, hoststr,
                         ai_service_match(split_string1(hoststr, /:/)[0]) != "" ? " ai_service=T" : "", obs$via)]);
 
-        NOTICE([$note=HTTP_Beaconing,
+        local nt = Notice::Info($note=HTTP_Beaconing,
                 $src=orig,
                 $msg=fmt("HTTP beaconing: %s -> %s ~%.1fs interval x%d hits%s",
                          orig, dk, ival_s, st$consecutive, obs$via != "" ? " (via proxy)" : ""),
@@ -281,7 +281,12 @@ event beacon_obs(obs: BeaconObs)
                          ai_service_match(split_string1(hoststr, /:/)[0]) != "" ? " ai_service=T" : ""),
                 $identifier=eid_base,
                 $suppress_for=beacon_expire,
-                $evidence_id=eid]);
+                $evidence_id=eid);
+        # 대상: 직접 연결이면 C2 주소(nsm_detection victims). 프록시 경유는 실제 주소를 모르므로 비우고
+        #   목적지 이름(근거 host -> dst_names)과 경유 프록시(relays)로 남긴다
+        if ( obs$via == "" )
+            nt$dst = resp;
+        NOTICE(nt);
         }
 
     beacons[orig, dk] = st;

@@ -15,7 +15,7 @@ nsm_rules는 미러 트래픽을 Zeek로 분석해 킬체인 7단계(정찰 → 
 | 탐지 | 탐지 룰 34개(파일 01\~35, 11번은 08번에 통합), 탐지 유형 48종 | 페이로드 복호화(TLS·SMB3 암호화 내용) |
 | 공통 기능 | 근거 기록, 탐지 요약, ATT&CK 매핑, 알람 억제, 킬체인 상관, 로그 필터 | 경보 전송(메일·SIEM 연동)은 외부 시스템 몫 |
 | 운영 | 단일 프로세스, 클러스터(manager·proxy·worker) | 센서 하드웨어·미러 구성 |
-| 검증 | btest 159개(자산 식별·선별 전송 포함), 합성 pcap 66개 + Zeek 공개 trace, CI(Zeek 9.0.1·8.0.9), 공개 데이터셋 CIC-IDS2017 5일 | 실제 고객망 성능 측정 |
+| 검증 | btest 160개(자산 식별·선별 전송 포함), 합성 pcap 67개 + Zeek 공개 trace, CI(Zeek 9.0.1·8.0.9), 공개 데이터셋 CIC-IDS2017 5일 | 실제 고객망 성능 측정 |
 
 ### 1.2 대상 독자
 
@@ -218,7 +218,7 @@ Zeek 9.0.1을 기준으로 하고 8.0.9에서도 같은 결과를 내야 하며,
 | --- | --- |
 | 시도 | 01과 같음(`connection_attempt`, `connection_rejected`, 기본은 성공 연결 제외) |
 
-- 주체: `src` = 스캐너.
+- 주체: `src` = 스캐너. 대상(`nsm_detection.victims`)은 스윕한 host 표본(최대 8개, SumStats SAMPLE이라 무작위)이고 `victim_count`는 고유 host 수입니다.
 - 집계·억제: (출발지, 목적지 포트)별 고유 목적지 host 수. 임계 즉시 탐지, (스캐너, 포트) 단위 5분 억제.
 - 제외·오탐 통제: 80·443·53(TCP·UDP)과 7680/tcp는 기본 제외(`host_scan_exclude_ports`). 웹·DNS는 정상적으로 많은 목적지로 가고, 7680은 Windows 배달 최적화(업데이트를 내부 PC끼리 나눠 받음)가 같은 대역 여러 대에 연결하는 포트입니다. 예외 출발지 `host_scan_allowlist`. 예외는 예외 엔진(5.4절)으로 집계 전에 거르며, 기존 설정은 그대로 동작합니다(drop 예외로 자동 등록).
 - 근거: 탐지 시점 요약 1행.
@@ -332,7 +332,7 @@ XSS는 웹 파라미터에 스크립트를 넣어 다른 사용자의 브라우�
 | 그 밖의 실패 | `gssapi_neg_result`의 SPNEGO negState = reject(2) |
 
 - `ntlm.log`의 `success`는 SPNEGO 결과로만 채워집니다. SMB 서버는 실패 시 보안 버퍼 없이 상태 코드만 돌려주므로, SMB 실패는 상태 코드로 직접 판정합니다.
-- 주체: `src` = 스프레이 출발지. 대상 서버는 근거에 남깁니다.
+- 주체: `src` = 스프레이 출발지. 대상 서버는 근거에 남기고, 근거 표본에 나온 서버를 `nsm_detection.victims`로 싣습니다(서버가 하나면 notice `dst`도 채움).
 - 집계·억제: 출발지별 실패 고유 계정 수, 임계 즉시 탐지, 1시간 억제.
 - 제외·오탐 통제: 내부 서버 대상만(`ntlm_spray_local_servers_only`), 익명(null session) 제외, 예외 출발지 `ntlm_spray_allowlist`(인증 프록시·VDI 게이트웨이). 대소문자만 바꾼 같은 계정은 1개로 셉니다. 예외는 예외 엔진(5.4절)으로 집계 전에 거르며, 기존 설정은 그대로 동작합니다(drop 예외로 자동 등록).
 - 근거: 계정, 대상 서버, 실패 결과(상태 코드 이름), 연결 uid 표본.
@@ -394,7 +394,7 @@ AD 도메인 인증은 NTLM보다 Kerberos가 주류라 스프레이도 KDC로 �
 | 실패 | `krb_error`의 `error_code`가 24(비밀번호 틀림), 6(없는 계정), 18(잠김·비활성), 23(비밀번호 만료) |
 | 요청을 못 본 경우 | 비대칭 경로 등으로 AS-REQ를 놓치면 KRB-ERROR의 `client_name`을 씀. 단 대상이 `krbtgt`인 오류(AS 교환)만: 비활성 계정이 캐시된 TGT로 서비스 티켓을 요청해 받는 TGS 오류(18 등)는 비밀번호 실패가 아님(btest `rules/17-kerberos-tgs-error`) |
 
-- 주체: `src` = 시도 출발지. KDC와 계정은 근거에 남깁니다.
+- 주체: `src` = 시도 출발지. KDC와 계정은 근거에 남기고, 근거 표본의 KDC를 `nsm_detection.victims`로 싣습니다(KDC가 하나면 notice `dst`도 채움).
 - 집계·억제: 출발지별 실패 고유 계정 수, 임계 즉시 탐지, 1시간 억제.
 - 제외·오탐 통제: 코드 25(PREAUTH_REQUIRED)와 TGS 오류는 세지 않습니다. 내부 KDC만(`krb_spray_local_kdc_only`), 예외 출발지 `krb_spray_allowlist`. 예외는 예외 엔진(5.4절)으로 집계 전에 거르며, 기존 설정은 그대로 동작합니다(drop 예외로 자동 등록).
 - 근거: 계정, KDC, 결과 코드 이름, 연결 uid 표본.
@@ -407,7 +407,7 @@ AD 도메인 인증은 NTLM보다 Kerberos가 주류라 스프레이도 KDC로 �
 | --- | --- |
 | 실패 | `Kerberos_Spray`와 같은 경로. 그중 `krb_bruteforce_codes`(24·18)만 셈 |
 
-- 주체: `src` = 시도 출발지.
+- 주체: `src` = 시도 출발지. 대상 KDC는 스프레이와 같이 `victims`(하나면 `dst`)에 싣습니다.
 - 집계·억제: (출발지, 계정)별 실패 횟수, 임계 즉시 탐지, (출발지, 계정) 단위 1시간 억제.
 - 제외·오탐 통제: 스프레이와 같은 예외. 없는 계정(6)과 만료(23)는 비밀번호 추측이 아니라서 세지 않습니다. 예외는 예외 엔진(5.4절)으로 집계 전에 거르며, 기존 설정은 그대로 동작합니다(drop 예외로 자동 등록).
 - 근거: 계정, KDC, 결과 코드, 연결 uid 표본.
@@ -645,7 +645,7 @@ SMB 관리 공유(2대)·WinRM·DCOM(3대) 확산은 여러 대를 노려야 탐
 | 주기 판정 | (출발지, 목적지)별 상태머신: 기준 주기를 정하고, 다음 간격이 기준 주기의 정수배(1\~3배) ± 기준 주기 × 25% 안이면 연속 횟수 증가, 벗어나면 새 주기로 다시 시작 |
 
 - 클러스터에서는 같은 (출발지, 목적지)의 관측을 HRW 해시로 프록시 한 대(없으면 매니저)에 모아 판정합니다. 도착 순서가 뒤바뀐 과거 시각은 무시합니다.
-- 주체: `src` = 감염 host, `dst` = C2 서버.
+- 주체: `src` = 감염 host, `dst` = C2 서버(직접 연결일 때. `nsm_detection.victims`도 이 주소). 프록시 경유는 실제 주소를 모르므로 `dst`·`victims`를 비우고 목적지 이름(`dst_names`)과 프록시(`relays`)로 남깁니다. `dst`가 있으므로 목적지 조건을 둔 notice 단계 예외(알림만 끔)도 맞습니다.
 - 집계·억제: 상태 추적. 주기가 끊겼다가 다시 생기면 재탐지할 수 있고, 같은 (출발지, 목적지)는 30분 억제.
 - 제외·오탐 통제: 내부 → 외부 HTTP만(암호화 C2는 09). 3초보다 짧은 간격(한 페이지의 여러 객체)은 연속 횟수에 넣지 않습니다. 예외 목적지 `beacon_allowlist`, 도메인 예외 `beacon_allowlist_domains`(업데이트·텔레메트리). 예외는 예외 엔진(5.4절)으로 집계 전에 거르며, 기존 설정은 그대로 동작합니다(drop 예외로 자동 등록). 워커에서 연결이 끝날 때 판정하므로 HTTP Host(`domain` 축)를 씁니다.
 - 근거: 기준 주기, 연속 횟수, Host, uid. 프록시 경유면 `via_proxy=주소:포트`.
@@ -883,13 +883,14 @@ S3 multipart처럼 데이터를 여러 연결로 쪼개 보내면 연결 하나�
 | --- | --- |
 | 업로드 증가분 | 내부 → 외부 TCP 연결 성립 시 `ConnThreshold::set_bytes_threshold`(1MB 단위) → `ConnThreshold::bytes_threshold_crossed`마다 `c$orig$size` 증가분을 관측, 연결 종료 시 남은 증가분 반영 |
 | 프록시 경유 | 연결 성립 때 이미 아는 프록시(배운 프록시·`proxy_servers`)면 그때부터, 처음 보는 프록시면 터널이 확인될 때(CONNECT 2xx 뒤 TLS 시작, `NSM::proxy_tunnel_confirmed`)부터 셈 |
+| 목적지 | 증가분을 관측할 때 같은 출발지 키로 목적지를 함께 관측(SumStats TOPK·UNIQUE). 직접 연결은 `c$id$resp_h`, 프록시 경유는 실제 목적지 이름(SNI > CONNECT 대상 > Host, 모르면 넣지 않음). TOPK는 관측 횟수로 세므로 증가분을 1MB 단위 횟수(1\~16회)로 넣어 보낸 양 순에 가깝게 함. `topk_get_top`은 마지막 순위가 같은 값을 모두 돌려주므로 개수는 룰에서 자름 |
 
 - 패킷마다 이벤트를 받지 않고 1MB마다 깨어나므로 고대역에서도 부하가 작습니다. 연결 중에도 반영돼 장기 연결도 끝나기 전에 탐지합니다. 탐지는 최대 1MB만큼 늦어질 수 있습니다.
 - 집계는 페이로드 기준이라 다운로드 때 내부 PC가 보내는 ACK 헤더는 외부 전송량에 들어가지 않습니다.
-- 주체: `src` = 유출 host.
+- 주체: `src` = 유출 host. 대상(`nsm_detection.victims`)은 상위 목적지 중 주소이고 `victim_count`는 고유 목적지 수(이름 포함)입니다. 프록시 경유 목적지 이름은 `dst_names`로 갑니다. 목적지가 주소 하나면 notice `dst`도 채웁니다.
 - 집계·억제: host별 바이트 합계(SumStats SUM), 임계 즉시 탐지, 5분 억제.
 - 제외·오탐 통제: 내부 → 외부(또는 프록시 경유) TCP만. 프록시가 출발지인 연결은 세지 않습니다. 허용한 백업·동기화 목적지는 예외 파일(5.4절)로 빼며, 예외에 맞은 연결은 더 세지 않습니다.
-- 근거: 자기완결적 1행(합계, 창).
+- 근거: 자기완결적 1행(합계, 창, 상위 목적지 `top_dsts=`(보낸 양 순 근사, 기본 3개), 고유 목적지 수 `dst_count=`). 목적지가 주소 하나면 근거 `dst`도 채웁니다.
 
 ##### 외부향 SMB (`Outbound_SMB`, T1048) · 19_outbound_smb
 
@@ -1166,8 +1167,8 @@ Manager로 가는 로그의 필드·타입·필수 여부·열거값 전체는 [
 | `severity_id` | `severity`의 숫자(OCSF `severity_id` 척도): 단일 1, 상관 3. 다른 제품 이벤트와 같은 척도로 정렬·비교할 때 쓴다 |
 | `first_seen` / `last_seen` | 관측 시작·끝. 같은 사건의 갱신 탐지(`occurrence` > 1)는 `first_seen`이 사건의 첫 탐지 시각 |
 | `attacker` / `attacker_subnet` | 공격 호스트와 그 대역 |
-| `victims` | 피해 호스트 배열(최대 8개. 확산 룰은 주소 순, 상관은 가장 최근 단계 host가 맨 앞이고 나머지는 주소 순. 상관은 체인 출발지 자신을 넣지 않고, 아직 피해 호스트가 없으면 출발지 하나) |
-| `victim_count` | 피해 호스트 전체 수. `victims`가 8개로 잘려도 실제 수(확산 룰은 `lm_targets` 수, 상관은 모든 갈래의 피해 호스트 수) |
+| `victims` | 피해(대상) 호스트 배열(최대 8개). 확산 룰은 대상 host, 스프레이·무차별 대입은 근거 표본의 인증 서버, 호스트 스캔은 스윕한 host 표본, HTTP 비콘은 직접 연결한 C2 주소, 볼륨 유출은 상위 목적지 주소, 그 밖의 단독 룰은 notice `dst` 하나. 프록시 경유처럼 실제 주소를 모르면 비우고 이름은 `dst_names`, 프록시는 `relays`에 둠. 단독 룰은 주소 순, 상관은 가장 최근 단계 host가 맨 앞이고 나머지는 주소 순. 상관은 체인 출발지 자신을 넣지 않고, 아직 피해 호스트가 없으면 출발지 하나 |
+| `victim_count` | 피해(대상) 호스트 전체 수. `victims`가 8개로 잘려도 실제 수(확산 룰은 `lm_targets` 수, 호스트 스캔은 고유 host 수, 볼륨 유출은 고유 목적지 수, 상관은 모든 갈래의 피해 호스트 수) |
 | `accounts` | 근거(`evidence.log`의 `account`)에서 모은 계정. 정렬, 최대 5개(`evidence_summary_max`). 없으면 필드 없음 |
 | `dst_names` | 근거 `detail`에서 모은 목적지 이름: `host=`·`sni=`·`name=`, DNS는 상위 도메인(`parent=`, 없으면 `query=`). 소문자, 포트·끝 점 제거, IP 주소는 뺀다. 정렬, 최대 5개 |
 | `relays` | 근거 `detail`의 `via_proxy=` 값(거쳐 간 프록시 `주소:포트`). 프록시 경유를 근거에 남기는 룰(09·10·12·24·33, 켰을 때 07·30)만 |
@@ -1412,6 +1413,7 @@ Manager로 가는 로그의 필드·타입·필수 여부·열거값 전체는 [
 | `exfil_epoch` | 1min | \[14\] 집계 창 |  |
 | `exfil_thresholds` | vector(50.0*1024*1024) (룰 5MB) | \[14\] 호스트당 합계 임계 |  |
 | `exfil_volume_step` | 1024\*1024 | \[14\] 실시간 집계 단위(1MB) |  |
+| `exfil_top_dsts` | 3 | \[14\] 근거(`top_dsts`)와 대상(`victims`)에 남길 상위 목적지 수 |  |
 | `suppress_large_exfil` / `suppress_web_upload` / `suppress_vol_agg` | 1hr / 1hr / 5min | 억제 시간 |  |
 | `proxy_servers` | 비어 있음 | \[10·12·14\] 고객이 아는 명시적 프록시 주소. 이 주소로 가는 TCP 연결은 첫 요청을 못 봐도 프록시 경유로 봄 | 학습만으로 충분하면 비워 둠 |
 | `proxy_learn` / `proxy_learn_expire` | T / 24hr | \[10·12·14\] 내부 PC의 CONNECT에 2xx로 답하고 이어서 TLS가 시작된 (주소, 포트)를 프록시로 배움 / 기억 시간 |  |
@@ -1754,7 +1756,7 @@ E-002	group:lateral	10.20.30.11/32	10.20.40.0/24	22/tcp,3389/tcp	-	-	-	drop	운�
 
 | 항목 | 내용 |
 | --- | --- |
-| btest | 159개 — 룰·계약·선별 전송·예외 엔진·자산 식별 통합·리포트·로그 스키마·센서 상태·룰 레지스트리·AI 입력 변환기 테스트 109개(`tests/btest/rules`), 클러스터 테스트 12개(`tests/btest/cluster`, 매니저+워커 2\[+proxy\]), 자산 식별 센서 테스트 38개(`tests/btest/asset-id`, nsm_rules 없이 자산 식별 패키지만, 기대 출력은 `Baseline/`과 비교. 이 중 일부는 Zeek 9.x 분석기가 필요해 8.0.9에서는 건너뜀: DNS 동적 업데이트 2개, LDAP 안 NTLM, LDAP 안 Kerberos 티켓, TCP syslog) |
+| btest | 160개 — 룰·계약·선별 전송·예외 엔진·자산 식별 통합·리포트·로그 스키마·센서 상태·룰 레지스트리·AI 입력 변환기 테스트 110개(`tests/btest/rules`), 클러스터 테스트 12개(`tests/btest/cluster`, 매니저+워커 2\[+proxy\]), 자산 식별 센서 테스트 38개(`tests/btest/asset-id`, nsm_rules 없이 자산 식별 패키지만, 기대 출력은 `Baseline/`과 비교. 이 중 일부는 Zeek 9.x 분석기가 필요해 8.0.9에서는 건너뜀: DNS 동적 업데이트 2개, LDAP 안 NTLM, LDAP 안 Kerberos 티켓, TCP syslog) |
 | 합성 pcap | 27개(`tests/pcaps`), `tests/gen_pcaps.py`가 고정 시드로 만들어 항상 같은 바이트 |
 | 공개 trace | `tests/pcaps/zeek/ssh_auth_internal.pcap` — Zeek 테스트 trace에서 발췌(실제 SSH 인증 성공) |
 | 검사 도구 | `assert-rows`(로그 행 수 조건 검사), `assert-evidence-join`(notice의 근거가 evidence.log에 있는지), `assert-fields`(로그에 허용한 필드만 있는지) |

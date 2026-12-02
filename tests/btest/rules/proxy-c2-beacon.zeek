@@ -12,6 +12,9 @@
 # @TEST-EXEC: log-cut note src detail < evidence.log | awk -F'\t' '$1=="NSM::TLS_Beaconing" && $2=="10.0.60.10" && $3 ~ /host=cdn\.sync-relay\.net via_proxy=/ {n++} END {exit !(n==1)}'
 # @TEST-EXEC: assert-evidence-join NSM::HTTP_Beaconing
 # @TEST-EXEC: assert-evidence-join NSM::TLS_Beaconing
+# 프록시 경유 비컨은 실제 주소를 모르므로 대상(dst·victims)을 비우고 이름·프록시로 남긴다
+# @TEST-EXEC: assert-rows notice.log eq 1 note=NSM::HTTP_Beaconing src=10.0.60.12 dst=-
+# @TEST-EXEC: assert-rows nsm_detection.log eq 1 rule=HTTP_Beaconing attacker=10.0.60.12 victims=- dst_names=beacon.relay-check.net relays=10.0.60.5:3128
 # 기본 예외 목록 + 고객 예외(24, CONNECT 대상 이름)
 # @TEST-EXEC: cat $PKG/../docs/examples/exceptions.proxy-beacon.tsv > exc.tsv && tail -n 1 cust.tsv >> exc.tsv
 # @TEST-EXEC: mkdir exc && cd exc && zeek -C -r $TRACES/proxy_c2.pcap $PKG $SETUP NSM::proxy_aware_beacon=T NSM::exception_file=../exc.tsv

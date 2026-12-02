@@ -18,6 +18,8 @@
 # @TEST-EXEC: assert-rows evidence.log eq 1 note=NSM::Kerberos_Bruteforce src=10.0.0.152 account=administrator@corp.example
 # @TEST-EXEC: assert-rows nsm_detection.log eq 1 diagnosis=NSM.CredentialAccess.KerberosSpray attacker=10.0.0.150
 # @TEST-EXEC: assert-rows nsm_detection.log eq 1 diagnosis=NSM.CredentialAccess.KerberosBruteforce attacker=10.0.0.152
+# @TEST-EXEC: assert-rows nsm_detection.log eq 1 rule=Kerberos_Spray attacker=10.0.0.150 victims=10.0.0.10 victim_count=1
+# @TEST-EXEC: assert-rows nsm_detection.log eq 1 rule=Kerberos_Bruteforce attacker=10.0.0.152 victims=10.0.0.10 victim_count=1
 # @TEST-EXEC: assert-evidence-join NSM::Kerberos_Spray
 # @TEST-EXEC: assert-evidence-join NSM::Kerberos_Bruteforce
 # 근거 행마다 대표 연결 uid(집계형 근거와 원본 연결 조인)
