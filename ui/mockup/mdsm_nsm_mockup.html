@@ -195,6 +195,15 @@ pre.diff span{display:block}pre.diff .a{color:#1b7f3b;background:#e9f7ee}pre.dif
 .cite{display:inline-block;font-size:10.5px;line-height:15px;padding:0 5px;border-radius:7px;background:#ece4fe;color:#5b21b6;cursor:pointer;margin:0 1px;white-space:nowrap;vertical-align:1px}
 .cite:hover{background:#ddd0fd}
 .cite.bad{background:#eceff1;color:#78909c;text-decoration:line-through}
+.ivwrap:not(.showref) .refg{display:none}
+.ivact{list-style:none;margin:0;padding:0}.ivact li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line2)}.ivact li:last-child{border-bottom:0}.ivact li>div{flex:1}
+.ivn{flex:none;width:22px;height:22px;border-radius:50%;background:var(--crit-bg);color:var(--crit);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:12px}
+.ivh{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin:2px 4px 2px 0;font-size:12px;background:#fff}
+.ivg{margin:4px 0;display:flex;flex-wrap:wrap;align-items:center;gap:2px}.ivg>.chip{min-width:64px;text-align:center;margin-right:6px}
+.ivq{border-bottom:1px solid var(--line2);padding:7px 0}.ivq:last-child{border-bottom:0}.ivq summary{cursor:pointer;display:flex;gap:8px;align-items:baseline;list-style:none}.ivq summary::-webkit-details-marker{display:none}
+.ivq summary:before{content:'▸';color:var(--ink3);font-size:11px}.ivq[open] summary:before{content:'▾'}
+.ivql{flex:none;width:150px;font-weight:600}.ivqa{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}.ivq[open] .ivqa{display:none}
+.ivqd{margin:6px 0 2px 168px;line-height:1.7}
 .ai.tri{border-left-color:#7c3aed}.ai.tri.bad{border-left-color:var(--crit)}.ai.tri.ok{border-left-color:var(--low)}.ai.tri.sup{border-left-color:#d4a106}
 .ai .tsec{font-weight:700;font-size:12.5px;margin:8px 0 2px;color:var(--ink)}.ai .trr{margin:6px 0 4px 18px}.ai .trr li{margin:3px 0;line-height:1.6}
 .blk{display:inline-block;font-size:11px;border:1px solid #d9ccfb;border-radius:4px;padding:0 5px;margin:2px 3px 2px 0;cursor:pointer;color:#5b21b6;background:#fff}.blk.off{color:var(--ink3);border-color:#e5e7eb;background:#f8f9fb}
@@ -1477,6 +1486,7 @@ const INV={
   scope:[['10.10.10.5','compromised','웹쉘 실행 뒤 다음 단계의 출발지, C2 통신',['T2#5','T3#1']],['10.10.10.31','compromised','svc_sql로 침투당한 뒤 외부로 193MB 전송',['T5#2','T7#1']],['10.10.10.32','compromised','svc_sql로 침투당한 뒤 파일 변경·확산 시도',['T5#2','T8#1']],
          ['10.10.10.20','targeted','EternalBlue 시도, 이후 이상 동작 없음',['T8#1','T8#2','T9#1']],['10.10.10.14','targeted','PC-31의 SMB 접속 시도, 성공 없음',['T4#1']],['10.10.10.30','targeted','파일 서버, 공유 파일 변경됨',['S2[8]']]],
   accounts:[['CORP\\svc_sql','compromised',['T5#2','T6#2']]],
+  external:[['update-check.example','c2',['T3#1']],['203.0.113.77','exfil',['T7#1']]],
   entry:['웹서버 업로드 기능의 검증 부족으로 웹쉘 업로드','high',[['업로드 2분 뒤 같은 경로의 웹쉘 요청이 모두 200',['T2#3','T2#5']]],[['SQL 인젝션도 성공했을 수 있어 다른 경로를 배제할 수는 없음',['S2[1]']]]],
   gaps:[['PC-31·PC-32와 같은 VLAN 안의 다른 PC','미러 사각',['S7']]],
   changes:[['add_step','08:51 웹 경로 탐색을 확정 단계로(첫 관측)',['T1#1']],['add_step','10:05 svc_sql 탈취 로그인(계정 탈취 단계)',['T6#2']],['add_host','PC-14(10.10.10.14)를 공격 대상 장비로 추가',['T4#1']]],
@@ -1484,10 +1494,11 @@ const INV={
   report:'공격자는 11-18 08:51부터 웹서버를 훑은 뒤 업로드 기능으로 웹쉘을 올려 서버를 장악했습니다. 서비스 티켓을 받아 svc_sql 계정을 탈취한 것으로 추정되며, 이 계정으로 PC-31·PC-32로 확산해 193MB를 외부로 보내고 파일 서버의 파일을 바꿨습니다. DB-01과 PC-14도 공격 대상이었지만 성공 흔적은 없습니다. 같은 VLAN 안 PC 간 통신은 보지 못해 엔드포인트 점검이 필요합니다.',
   chat:[['PC-14도 감염됐나?','감염 흔적은 없습니다. PC-31이 10:22에 PC-14의 445 포트로 12번 접속을 시도했지만 모두 실패했습니다 {T4#1}. 다만 같은 VLAN 안 통신은 미러에 없어 PC-14에서 다른 PC로 간 연결은 확인할 수 없습니다 {S7}. PC-14는 엔드포인트 점검 대상에 넣는 것을 권합니다.']]},
 };
-const INV_ST={},INV_DONE={};   // 스토리별 조사 상태(none·running·done), 적용한 제안
+const INV_ST={},INV_DONE={};let INV_REFS=false;   // INV_REFS: 근거 칩 보이기(기본 끔: 관리자는 결론·할 일 먼저)
+// INV_ST·INV_DONE:   // 스토리별 조사 상태(none·running·done), 적용한 제안
 function invRef(id,r){const bad=(INV[id]&&INV[id].bad||[]).includes(r);
   return `<span class="cite${bad?' bad':''}" title="${bad?'입력에 없는 근거(LLM이 만든 id)':r.startsWith('T')?(r.includes('#')?'도구 결과 행':'도구 호출'):'스토리 시작 묶음'}" onclick="invShow('${id}','${r}')">${esc(r)}</span>`}
-function invText(id,t){return esc(t).replace(/\{(T\d+(?:#\d+)?|S\d+(?:\[\d+\])?)\}/g,(_,r)=>invRef(id,r))}
+function invText(id,t){return esc(t).replace(/(\s*)((?:\{(?:T\d+(?:#\d+)?|S\d+(?:\[\d+\])?)\})+)/g,(_,sp,g)=>`<span class="refg">${sp}${g.slice(1,-1).split('}{').map(r=>invRef(id,r)).join('')}</span>`)}
 function invShow(id,r){const v=invOf(STORIES.find(x=>x.id===id));
   if((v.bad||[]).includes(r)){openModal(`근거 ${r}`,`<div class="callout">AI가 든 근거 <b class="mono">${esc(r)}</b>는 AI에 보낸 시작 묶음·도구 결과에 없습니다. 이 근거로 쓴 문장은 확인이 필요합니다.</div>`,`<button class="btn" onclick="closeModal()">닫기</button>`);return}
   if(r.startsWith('S')){const m=r.match(/^S(\d+)(?:\[(\d+)\])?/),sn=+m[1];
@@ -1518,26 +1529,54 @@ function renderInv(s){const el=$('#stInv');if(!el)return;const st=INV_ST[s.id]||
     ${INVQ.map(q=>`<label style="display:block;margin:3px 0"><input type="checkbox" checked> <b>${q[0]}</b> ${q[1]}</label>`).join('')}
     <div class="bar" style="margin-top:8px"><input class="inp" placeholder="질문 더하기(예: PC-14도 감염됐나?)" style="width:300px"><button class="btn">더하기</button><button class="btn pri" onclick="invRun('${s.id}')">조사 시작</button></div></div></div>`;return}
   if(st==='running')return;
-  const Q=INVQ.map(q=>{const a=v.q[q[0]]||['unknown','-',[]];return `<tr><td class="nw"><b>${q[0]}</b> ${q[1]}</td><td><span class="chip ${a[0]==='answered'?'ok':a[0]==='partial'?'sup':''}">${{answered:'답함',partial:'일부',unknown:'모름'}[a[0]]}</span></td><td>${invText(s.id,a[1])} ${a[2].map(r=>invRef(s.id,r)).join('')}</td></tr>`}).join('');
+  const M=v.meta,RO=!!REPORT,id=s.id,done=INV_DONE[id]||{};   // M: 가져온 LLM 응답(report_pcap.py --ai). RO: 리포트(읽기 전용)
   const role={attacker:['공격자','bad'],compromised:['장악됨','bad'],targeted:['공격 대상','warn'],suspected:['의심','sup']};
-  const xrole={c2:['C2','bad'],exfil:['유출 목적지','bad'],download:['내려받은 곳','warn'],phish:['피싱','warn']};
-  const M=v.meta,RO=!!REPORT;   // M: 가져온 LLM 응답(report_pcap.py --ai). RO: 리포트(읽기 전용)
-  const done=INV_DONE[s.id]||{};
-  el.innerHTML=`<div class="ai" style="margin:0"><div class="ah">✦ AI Investigation 결과<span class="r">${M?`가져온 LLM 응답 · ${esc(M.file||'')} · 도구 결과 ${M.tools}건(변환기가 미리 실행)`:`사내 LLM · 프롬프트 Investigation v0.1 · 도구 호출 ${v.tools.length}/20 · 11-18 10:55`}${RO?'':` · <button onclick="INV_ST['${s.id}']='none';renderInv(STORIES.find(x=>x.id==='${s.id}'))">다시 조사</button>`}</span></div>
-    <p>${invText(s.id,v.report)}</p><div class="note">모든 문장은 도구 결과 행(T#)이나 스토리 시작 묶음(S)을 근거로 합니다. 칩을 누르면 근거를 봅니다. 추정 문장은 "추정"으로 표시합니다.${M?` 이 결과는 AI에 보낸 입력(ai_bundle.py)과 LLM 응답을 그대로 붙인 것입니다. ${(v.bad||[]).length?`<b>입력에 없는 근거 ${v.bad.length}개</b>(회색 칩)가 있습니다.`:'근거 칩은 모두 입력에 있습니다.'}`:''}${v.dwell?` · 최초 증거 ${esc(v.dwell[0])} · 최초 탐지 ${esc(v.dwell[1])} ${v.dwell[2].map(r=>invRef(s.id,r)).join('')}`:''}</div></div>
-   <div class="panel tw" style="margin-top:12px"><h3>질문별 답</h3><table class="t"><tr><th>질문</th><th>상태</th><th>답 · 근거</th></tr>${Q}</table></div>
-   <div class="grid g2" style="margin-top:12px">
-    <div class="panel"><h3>경위 <span class="r">실선 = 확인, 점선 = 추정</span></h3><div class="pbody"><ol class="narr">${v.timeline.map(x=>`<li ${x[3]==='i'?'class="obs"':''}><span class="tm">${x[0]}</span><span>${x[3]==='i'?'<span class="guess">추정</span>':'<span class="chip ok">확인</span>'}</span><span>${esc(nm(x[1]))} · ${esc(x[2])} ${x[4].map(r=>invRef(s.id,r)).join('')}</span></li>`).join('')}</ol></div></div>
-    <div class="panel tw"><h3>영향 범위</h3><table class="t"><tr><th>장비</th><th>판단</th><th>근거</th></tr>${v.scope.map(x=>`<tr><td>${who(x[0])}</td><td><span class="chip ${role[x[1]][1]}">${role[x[1]][0]}</span></td><td>${esc(x[2])} ${x[3].map(r=>invRef(s.id,r)).join('')}</td></tr>`).join('')}${v.accounts.map(a=>`<tr><td class="mono">${esc(a[0])}</td><td><span class="chip bad">계정 탈취</span></td><td>${a[2].map(r=>invRef(s.id,r)).join('')}</td></tr>`).join('')}${(v.external||[]).map(x=>{const k=xrole[x[1]]||[x[1]||'외부','sup'];return `<tr><td>${who(x[0])}</td><td><span class="chip ${k[1]}">${esc(k[0])}</span></td><td>${x[2].map(r=>invRef(s.id,r)).join('')}</td></tr>`}).join('')}</table></div></div>
-   <div class="grid g2" style="margin-top:12px">
-    <div class="panel"><h3>침입 경로 가설 <span class="r">확신도 ${TCONF[v.entry[1]]||v.entry[1]}</span></h3><div class="pbody"><b>${esc(v.entry[0])}</b><div style="margin-top:6px"><span class="chip ok">뒷받침</span> ${v.entry[2].map(x=>`${esc(x[0])} ${x[1].map(r=>invRef(s.id,r)).join('')}`).join(' · ')}</div><div style="margin-top:4px"><span class="chip warn">반대</span> ${v.entry[3].map(x=>`${esc(x[0])} ${x[1].map(r=>invRef(s.id,r)).join('')}`).join(' · ')}</div>
-     <div class="sec">못 본 구간</div>${v.gaps.map(g=>`<div>${esc(g[0])} <span class="chip sup">${esc(g[1])}</span> ${g[2].map(r=>invRef(s.id,r)).join('')}</div>`).join('')}</div></div>
-    <div class="panel"><h3>스토리 변경 제안 <span class="r">분석가가 적용해야 반영</span></h3><div class="pbody">${v.changes.length?v.changes.map((c,i)=>`<div class="excand" style="background:#faf7ff;border-color:#d9ccfb"><span class="chip">${{add_step:'단계 추가',add_host:'장비 추가',mark_host:'장비 표시',merge_story:'스토리 합치기'}[c[0]]||c[0]}</span>${esc(c[1])} ${c[2].map(r=>invRef(s.id,r)).join('')}
-      ${RO?(c[3]?'<span class="chip warn">분석가 확인 필요</span>':''):done[i]?`<span class="chip ok">${done[i]}</span>`:`<button class="btn" onclick="(INV_DONE['${s.id}']=INV_DONE['${s.id}']||{})[${i}]='스토리에 추가함';toast('스토리에 \\'AI 제안 · 분석가 확인\\'으로 추가했습니다(목업)');renderInv(STORIES.find(x=>x.id==='${s.id}'))">스토리에 추가</button><button class="btn" onclick="(INV_DONE['${s.id}']=INV_DONE['${s.id}']||{})[${i}]='무시함';renderInv(STORIES.find(x=>x.id==='${s.id}'))">무시</button>`}</div>`).join(''):'<div class="note">제안 없음</div>'}</div></div></div>
-   <div class="panel tw" style="margin-top:12px"><h3>대응 제안 <span class="r">가장 최근·진행 중인 단계부터</span></h3><table class="t"><tr><th>#</th><th>조치</th><th>대상</th><th>이유 · 근거</th><th></th></tr>${v.actions.map((a,i)=>`<tr><td>${i+1}</td><td><b>${esc(a[0])}</b></td><td>${esc(a[1])}</td><td>${esc(a[2])} ${a[3].map(r=>invRef(s.id,r)).join('')}</td><td>${RO?'':`<button class="btn" onclick="toast('대응 탭의 조치 추천에 넣었습니다. 실행은 승인 흐름을 따릅니다(목업)')">대응 탭으로</button>`}</td></tr>`).join('')}</table></div>
-   <div class="panel${RO?' hidden':''}" style="margin-top:12px"><h3>추가 질문 <span class="r">같은 조사 결과를 이어서 씀</span></h3><div class="pbody">${(v.chat||[]).map(c=>`<div style="margin-bottom:6px"><b>분석가</b> · ${esc(c[0])}</div><div class="ai" style="margin-bottom:8px"><p>${invText(s.id,c[1])}</p></div>`).join('')}<div class="bar" style="margin:0"><input class="inp" placeholder="예: 다른 PC도 같은 C2에 붙었나?" style="width:340px"><button class="btn" onclick="toast('추가 질문을 보냈습니다(목업)')">묻기</button></div></div></div>
-   <details class="tech" style="margin-top:12px"><summary>도구 호출 기록 ${v.tools.length}번 · 감사 기록에 남음</summary><table class="t" style="margin-top:6px"><tr><th>호출</th><th>도구</th><th>인자</th><th class="num">행</th><th>알게 된 것</th></tr>${v.tools.map(t=>`<tr><td class="mono">${t[0]}</td><td class="mono">${t[1]}</td><td class="mono">${esc(t[2])}</td><td class="num">${t[3].length}</td><td>${esc(t[4])} ${t[3].map(x=>invRef(s.id,x[0])).join('')}</td></tr>`).join('')}</table></details>
-   <div class="bar" style="margin-top:8px">${RO?'':`<button class="btn" onclick="toast('종료 보고서 초안에 넣었습니다(목업)')">보고서 문단을 종료 보고서에 넣기</button>`}<span class="note">AI Investigation 결과는 참고 의견입니다. 스토리·조치·예외에 자동으로 반영하지 않습니다.</span></div>`}
+  const xrole={c2:['C2(원격 조종)','bad'],exfil:['유출 목적지','bad'],download:['내려받은 곳','warn'],phish:['피싱','warn']};
+  const QST={answered:['답함','ok'],partial:['일부','sup'],unknown:['모름','']};
+  const R=rs=>rs&&rs.length?`<span class="refg">${rs.map(r=>invRef(id,r)).join('')}</span>`:'';
+  const plain=t=>String(t||'').replace(/\s*(\{(?:T\d+(?:#\d+)?|S\d+(?:\[\d+\])?)\})+/g,'');
+  const first=t=>{const x=plain(t),m=x.split(/(?<=[다음됨요]\.)\s+/);return m[0]};
+  const tgt=t=>String(t||'').split(/\s*,\s*/).filter(Boolean).map(x=>/^\d+\.\d+\.\d+\.\d+$/.test(x)?`<span class="ivh">${who(x)}</span>`:`<span class="ivh">${esc(x)}</span>`).join('');
+  const hosts=r=>v.scope.filter(x=>x[1]===r);
+  const comp=hosts('compromised').concat(hosts('attacker')),tg=hosts('targeted'),sus=hosts('suspected'),xt=v.external||[];
+  const q5=v.q.Q5||['unknown'],q6=v.q.Q6||['unknown','-'];
+  const exfil=xt.filter(x=>x[1]==='exfil');
+  const tile=(k,val,d,c)=>`<div class="panel kpi sm"><div class="k">${k}</div><div class="v" style="${c?`color:${c}`:''}">${val}</div><div class="d">${d}</div></div>`;
+  const nm1=x=>esc(A[x[0]]&&A[x[0]].host||x[0]);
+  const kpis=`<div class="grid g4" style="margin-top:10px">
+    ${tile('장악된 장비',`${comp.length}대`,comp.map(nm1).join(', ')||'없음',comp.length?'#c62828':'')}
+    ${tile('털린 계정',`${v.accounts.length}개`,v.accounts.map(a=>esc(a[0])).join(', ')||'없음',v.accounts.length?'#c62828':'')}
+    ${tile('외부로 나간 데이터',exfil.length?'있음':{answered:'답 있음',partial:'일부 확인',unknown:'모름'}[q5[0]],exfil.map(x=>esc(x[0])).join(', ')||esc(first(q5[1]||'')).slice(0,60),exfil.length?'#c62828':'')}
+    ${tile('지금도 진행 중?',{answered:'답 있음',partial:'일부 확인',unknown:'판단 못 함'}[q6[0]],esc(first(q6[1])).slice(0,70),q6[0]==='unknown'?'#b26a00':'')}</div>`;
+  const gapLine=v.gaps.length?`<div class="callout warn" style="margin:10px 0 0"><b>⚠ 이 결론은 못 본 구간이 있습니다</b> · ${v.gaps.map(g=>esc(g[0])).join(' · ')} ${v.gaps.map(g=>R(g[2])).join('')}</div>`:'';
+  const acts=v.actions.map((a,i)=>`<li class="${i>=3?'ivmore hidden':''}"><span class="ivn">${i+1}</span><div><b>${esc(a[0])}</b><div style="margin-top:3px">${tgt(a[1])}</div><div class="note" style="margin-top:2px">${esc(a[2])} ${R(a[3])}</div></div>${RO?'':`<button class="btn" onclick="toast('대응 탭의 조치 추천에 넣었습니다. 실행은 승인 흐름을 따릅니다(목업)')">대응 탭으로</button>`}</li>`).join('');
+  const grp=(lab,c,xs,f)=>xs.length?`<div class="ivg"><span class="chip ${c}">${lab}</span>${xs.map(f).join('')}</div>`:'';
+  const hchip=x=>`<span class="ivh" title="${esc(plain(x[2]))}">${who(x[0])}${R(x[3])}</span>`;
+  const scope=grp('장악됨','bad',comp,hchip)+grp('공격 대상','warn',tg,hchip)+grp('의심','sup',sus,hchip)
+    +grp('털린 계정','bad',v.accounts,a=>`<span class="ivh mono">${esc(a[0])}${R(a[2])}</span>`)
+    +(xt.length?`<div class="ivg"><span class="chip">외부</span>${xt.map(x=>`<span class="ivh">${who(x[0])} <span class="chip ${(xrole[x[1]]||['','sup'])[1]}">${esc((xrole[x[1]]||[x[1]||'외부'])[0])}</span>${R(x[2])}</span>`).join('')}</div>`:'');
+  const Q=INVQ.map(q=>{const a=v.q[q[0]]||['unknown','-',[]],k=QST[a[0]]||QST.unknown;
+    return `<details class="ivq"><summary><span class="ivql">${q[1]}</span><span class="chip ${k[1]}">${k[0]}</span><span class="ivqa">${esc(first(a[1]))}</span></summary><div class="ivqd">${invText(id,a[1])} ${R(a[2])}</div></details>`}).join('');
+  const detail=`<details class="tech ivdet" style="margin-top:12px"><summary>분석가용 상세 · 경위 ${v.timeline.length}줄 · 침입 경로 가설 · 스토리 변경 제안 ${v.changes.length}건 · 조회 기록 ${v.tools.length}번</summary>
+   <div class="grid g2" style="margin-top:8px">
+    <div class="panel"><h3>경위 <span class="r">실선 = 확인, 점선 = 추정</span></h3><div class="pbody"><ol class="narr">${v.timeline.map(x=>`<li ${x[3]==='i'?'class="obs"':''}><span class="tm">${x[0]}</span><span>${x[3]==='i'?'<span class="guess">추정</span>':'<span class="chip ok">확인</span>'}</span><span>${esc(nm(x[1]))} · ${esc(x[2])} ${R(x[4])}</span></li>`).join('')}</ol></div></div>
+    <div>
+     <div class="panel"><h3>침입 경로 가설 <span class="r">확신도 ${TCONF[v.entry[1]]||v.entry[1]}</span></h3><div class="pbody"><b>${esc(v.entry[0])}</b><div style="margin-top:6px"><span class="chip ok">뒷받침</span> ${v.entry[2].map(x=>`${esc(x[0])} ${R(x[1])}`).join(' · ')}</div><div style="margin-top:4px"><span class="chip warn">반대</span> ${v.entry[3].map(x=>`${esc(x[0])} ${R(x[1])}`).join(' · ')}</div></div></div>
+     <div class="panel" style="margin-top:12px"><h3>판단 이유 <span class="r">장비별</span></h3><div class="pbody">${v.scope.map(x=>`<div style="margin:3px 0">${who(x[0])} <span class="chip ${role[x[1]][1]}">${role[x[1]][0]}</span> ${esc(x[2])} ${R(x[3])}</div>`).join('')}</div></div>
+     <div class="panel" style="margin-top:12px"><h3>스토리 변경 제안 <span class="r">분석가가 적용해야 반영</span></h3><div class="pbody">${v.changes.length?v.changes.map((c,i)=>`<div class="excand" style="background:#faf7ff;border-color:#d9ccfb"><span class="chip">${{add_step:'단계 추가',add_host:'장비 추가',mark_host:'장비 표시',merge_story:'스토리 합치기'}[c[0]]||c[0]}</span>${esc(c[1])} ${R(c[2])}
+      ${RO?(c[3]?'<span class="chip warn">분석가 확인 필요</span>':''):done[i]?`<span class="chip ok">${done[i]}</span>`:`<button class="btn" onclick="(INV_DONE['${id}']=INV_DONE['${id}']||{})[${i}]='스토리에 추가함';toast('스토리에 \\'AI 제안 · 분석가 확인\\'으로 추가했습니다(목업)');renderInv(STORIES.find(x=>x.id==='${id}'))">스토리에 추가</button><button class="btn" onclick="(INV_DONE['${id}']=INV_DONE['${id}']||{})[${i}]='무시함';renderInv(STORIES.find(x=>x.id==='${id}'))">무시</button>`}</div>`).join(''):'<div class="note">제안 없음</div>'}</div></div>
+    </div></div>
+   <table class="t" style="margin-top:12px"><tr><th>호출</th><th>조회</th><th>인자</th><th class="num">행</th><th>알게 된 것</th></tr>${v.tools.map(t=>`<tr><td class="mono"><span class="cite" onclick="invShow('${id}','${t[0]}')">${t[0]}</span></td><td class="mono">${t[1]}</td><td class="mono">${esc(t[2])}</td><td class="num">${t[3].length}</td><td>${esc(t[4])}</td></tr>`).join('')}</table></details>`;
+  el.innerHTML=`<div class="ai ivwrap ${INV_REFS?'showref':''}" style="margin:0"><div class="ah">✦ AI Investigation 결과<span class="r">${M?`가져온 LLM 응답 · ${esc(M.file||'')}`:'사내 LLM · 프롬프트 Investigation v0.1 · 11-18 10:55'} · 확신도 ${TCONF[v.entry[1]]||v.entry[1]}
+     <label style="cursor:pointer"><input type="checkbox" ${INV_REFS?'checked':''} onchange="INV_REFS=this.checked;renderInv(STORIES.find(x=>x.id==='${id}'))"> 근거 표시</label>${RO?'':`<button onclick="INV_ST['${id}']='none';renderInv(STORIES.find(x=>x.id==='${id}'))">다시 조사</button>`}</span></div>
+    ${kpis}${gapLine}
+    <div class="grid g2" style="margin-top:12px">
+     <div class="panel"><h3>지금 할 일 <span class="r">AI 제안 · 실행은 승인 흐름</span></h3><div class="pbody"><ol class="ivact">${acts}</ol>${v.actions.length>3?`<a class="note" onclick="this.parentNode.querySelectorAll('.ivmore').forEach(x=>x.classList.toggle('hidden'));this.textContent=this.textContent.startsWith('나머지')?'접기':'나머지 ${v.actions.length-3}개 보기'">나머지 ${v.actions.length-3}개 보기</a>`:''}</div></div>
+     <div class="panel"><h3>무슨 일이 있었나</h3><div class="pbody"><p style="margin:0;line-height:1.75">${invText(id,v.report)}</p><div class="sec">영향 범위</div>${scope}</div></div></div>
+    <div class="panel" style="margin-top:12px"><h3>조사 질문 7개 <span class="r">누르면 전체 답과 근거</span></h3><div class="pbody" style="padding-top:4px">${Q}</div></div>
+    ${detail}
+    <div class="panel${RO?' hidden':''}" style="margin-top:12px"><h3>추가 질문 <span class="r">같은 조사 결과를 이어서 씀</span></h3><div class="pbody">${(v.chat||[]).map(c=>`<div style="margin-bottom:6px"><b>분석가</b> · ${esc(c[0])}</div><div class="ai" style="margin-bottom:8px"><p>${invText(id,c[1])}</p></div>`).join('')}<div class="bar" style="margin:0"><input class="inp" placeholder="예: 다른 PC도 같은 C2에 붙었나?" style="width:340px"><button class="btn" onclick="toast('추가 질문을 보냈습니다(목업)')">묻기</button></div></div></div>
+    <div class="bar" style="margin-top:8px">${RO?'':`<button class="btn" onclick="toast('종료 보고서 초안에 넣었습니다(목업)')">보고서 문단을 종료 보고서에 넣기</button>`}<span class="note">AI 결과는 참고 의견입니다. 스토리·조치·예외에 자동으로 반영하지 않습니다. "근거 표시"를 켜면 문장마다 근거(AI에 보낸 기록)를 눌러 볼 수 있습니다.${M&&(v.bad||[]).length?` <b>입력에 없는 근거 ${v.bad.length}개</b>(회색 칩)가 있습니다.`:''}</span></div></div>`}
 function invRun(id){const s=STORIES.find(x=>x.id===id),v=invOf(s),el=$('#stInv');INV_ST[id]='running';let k=0;
   const draw=()=>{el.innerHTML=`<div class="ai" style="margin:0"><div class="ah">✦ AI Investigation 중<span class="r">도구 호출 ${k}/20</span></div><div class="gen"><i></i>${k<v.tools.length?`${v.tools[k][1]}(${esc(v.tools[k][2])}) 조회 중…`:'결과를 정리하는 중…'}</div>
     <ol class="narr" style="margin-top:8px">${v.tools.slice(0,k).map(t=>`<li><span class="tm mono">${t[0]}</span><span></span><span><span class="mono">${t[1]}</span> · ${esc(t[4])}</span></li>`).join('')}</ol></div>`};
