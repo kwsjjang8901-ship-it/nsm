@@ -231,13 +231,13 @@
           }
         ]
       },
-      "description": "피해 host 주소(최대 chain_max_victims=8). 확산 룰은 주소 순, 상관은 가장 최근 단계 host 가 맨 앞이고 체인 출발지는 넣지 않음",
+      "description": "피해(대상) host 주소(최대 chain_max_victims=8). 확산 룰은 대상 host, 스프레이·무차별 대입은 인증 서버, 스캔은 스윕한 host 표본, 비컨은 직접 연결한 C2 주소, 유출 합산은 상위 목적지 주소. 그 밖의 단독 룰은 dst 하나. 프록시 경유처럼 실제 주소를 모르면 비우고 이름은 dst_names, 프록시는 relays 에 둔다. 단독 룰은 주소 순, 상관은 가장 최근 단계 host 가 맨 앞이고 체인 출발지는 넣지 않음",
       "x-zeek-type": "vector of string"
     },
     "victim_count": {
       "type": "integer",
       "minimum": 1,
-      "description": "피해 host 전체 수(victims 가 잘려도 실제 수)",
+      "description": "피해(대상) host 전체 수(victims 가 잘려도 실제 수). 스캔은 고유 host 수, 유출 합산은 고유 목적지 수(이름 포함)",
       "x-zeek-type": "count"
     },
     "accounts": {

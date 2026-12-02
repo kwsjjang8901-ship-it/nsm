@@ -202,7 +202,7 @@ hook Notice::policy(n: Notice::Info) &priority=-6
         d$attacker_subnet = attacker_segment(n$src);
         }
     # victims: 확산 룰(06/15/16)은 lm_targets(피해 host 집합)를 우선 사용하고,
-    #   그 외에는 notice 의 dst 를 쓴다. 최대 chain_max_victims 개까지 표시(초과 생략).
+    #   다음은 nsm_targets(스프레이·스윕·유출 합산의 대상), 그 외에는 notice 의 dst 를 쓴다. 최대 chain_max_victims 개까지 표시(초과 생략).
     #   lm_targets 는 집합이라 순서가 없으므로 주소 순으로 정렬한다(같은 피해 집합이면 같은 배열).
     if ( n?$lm_targets && |n$lm_targets| > 0 )
         {
@@ -219,6 +219,23 @@ hook Notice::policy(n: Notice::Info) &priority=-6
             }
         d$victims = vout;
         d$victim_count = |va|;
+        }
+    else if ( n?$nsm_targets && |n$nsm_targets| > 0 )
+        {
+        # 확산이 아닌 룰의 대상(스프레이의 인증 서버, 스윕 표본, 유출 합산의 상위 목적지). 주소 순
+        local ta: vector of addr = vector();
+        for ( tv in n$nsm_targets )
+            ta += tv;
+        sort(ta, function(a: addr, b: addr): int { return a < b ? -1 : ( a > b ? 1 : 0 ); });
+        local tout: vector of string = vector();
+        for ( _ti, tav in ta )
+            {
+            if ( |tout| >= chain_max_victims )
+                break;
+            tout += cat(tav);
+            }
+        d$victims = tout;
+        d$victim_count = n?$nsm_target_count ? n$nsm_target_count : |ta|;
         }
     else if ( n?$dst )
         {

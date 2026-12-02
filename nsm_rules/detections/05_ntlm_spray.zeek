@@ -129,14 +129,21 @@ event zeek_init()
                                     parts[2], n, num, ntlm_interval)]);
                     }
 
-            NOTICE([$note=NTLM_Spray,
+            local nt = Notice::Info($note=NTLM_Spray,
                     $src=key$host,
                     $msg=fmt("Possible NTLM password spray: %s failed authentication for %d unique accounts in %s",
                              key$host, n, ntlm_interval),
                     $sub=fmt("unique_failed_users=%d failures=%d", n, num),
                     $identifier=nid,
                     $suppress_for=1hr,
-                    $evidence_id=eid]);
+                    $evidence_id=eid);
+            # 대상: 표본에 나온 인증 서버(nsm_detection victims)
+            if ( res?$samples )
+                {
+                local tg = NSM::sample_targets(res$samples, 1);
+                NSM::set_notice_targets(nt, tg, |tg|);
+                }
+            NOTICE(nt);
             }
     ]);
     }

@@ -131,14 +131,21 @@ event zeek_init()
                                         fmt("unique_failed_users=%d failures=%d window=%s",
                                             n, num, krb_spray_interval));
 
-            NOTICE([$note=Kerberos_Spray,
+            local nt = Notice::Info($note=Kerberos_Spray,
                     $src=key$host,
                     $msg=fmt("Possible Kerberos password spray: %s failed pre-authentication for %d unique accounts in %s",
                              key$host, n, krb_spray_interval),
                     $sub=fmt("unique_failed_users=%d failures=%d", n, num),
                     $identifier=nid,
                     $suppress_for=1hr,
-                    $evidence_id=eid]);
+                    $evidence_id=eid);
+            # 대상: 표본에 나온 KDC(nsm_detection victims)
+            if ( result["nsm.krb_spray.sample"]?$samples )
+                {
+                local tg = NSM::sample_targets(result["nsm.krb_spray.sample"]$samples, 1);
+                NSM::set_notice_targets(nt, tg, |tg|);
+                }
+            NOTICE(nt);
             }
     ]);
 
@@ -170,14 +177,21 @@ event zeek_init()
                                         result["nsm.krb_brute.sample"]$samples,
                                         fmt("failures=%d window=%s", n, krb_spray_interval));
 
-            NOTICE([$note=Kerberos_Bruteforce,
+            local nt = Notice::Info($note=Kerberos_Bruteforce,
                     $src=key$host,
                     $msg=fmt("Possible Kerberos brute force: %s failed pre-authentication %d times for %s in %s",
                              key$host, n, key$str, krb_spray_interval),
                     $sub=fmt("account=%s failures=%d", key$str, n),
                     $identifier=nid,
                     $suppress_for=1hr,
-                    $evidence_id=eid]);
+                    $evidence_id=eid);
+            # 대상: 표본의 KDC(nsm_detection victims)
+            if ( result["nsm.krb_brute.sample"]?$samples )
+                {
+                local tg = NSM::sample_targets(result["nsm.krb_brute.sample"]$samples, 1);
+                NSM::set_notice_targets(nt, tg, |tg|);
+                }
+            NOTICE(nt);
             }
     ]);
     }

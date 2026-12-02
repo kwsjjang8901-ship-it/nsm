@@ -219,6 +219,11 @@ function summary_collect(ev: EvidenceInfo)
                 has_parent = T;
             summary_add(ev_names, eid, summary_name(kv[1]));
             break;
+        case "top_dsts":
+            # 유출 합산의 상위 목적지(쉼표 목록). 이름만 남고 주소는 summary_name 이 버린다
+            for ( _k, tn in split_string(kv[1], /,/) )
+                summary_add(ev_names, eid, summary_name(tn));
+            break;
         case "query":
             query = kv[1];
             break;

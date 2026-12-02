@@ -80,14 +80,18 @@ event zeek_init()
                 $detail=fmt("unique_hosts=%d port=%s sample=[%s] window=%s",
                             n_hosts, dport, samples, scan_interval)]);
 
-            NOTICE([$note=Host_Scan,
+            local nt = Notice::Info($note=Host_Scan,
                     $src=scanner,
                     $msg=fmt("Host scan (sweep): %s -> %d hosts on port %s in %s",
                              scanner, n_hosts, dport, scan_interval),
                     $sub=fmt("unique_hosts=%d port=%s sample=[%s]", n_hosts, dport, samples),
                     $identifier=nid,
                     $suppress_for=scan_interval,
-                    $evidence_id=eid]);
+                    $evidence_id=eid);
+            # 대상: 스윕한 host 표본, 수는 실제 고유 host 수(nsm_detection victims·victim_count)
+            if ( res?$samples )
+                NSM::set_notice_targets(nt, NSM::sample_targets(res$samples, 0), n_hosts);
+            NOTICE(nt);
             }
     ]);
     }

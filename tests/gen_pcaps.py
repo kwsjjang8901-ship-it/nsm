@@ -2860,6 +2860,23 @@ def gen_domain_fp(out):
     cap.write(os.path.join(out, "domain_fp.pcap"))
 
 
+def gen_exfil_multi_dst(out):
+    """14 볼륨 집계의 상위 목적지(top_dsts·dst_count)와 nsm_detection 대상(victims).
+    .10 직접 연결로 1분 안에 512KB(.43)·2MB(.42)·3MB(.41)·5MB(.40) 업로드(합계 10.5MB, 테스트 임계 10MB):
+        상위 목적지 .40·.41·.42(보낸 양 순), 고유 목적지 4.
+    .11 프록시(10.0.82.5:3128) 경유로 3MB(backup.example.net)·8MB(files.example.org):
+        상위 목적지는 이름(files·backup 순), 대상 주소는 비고 목적지 이름(dst_names)에 남는다."""
+    mb = 1024 * 1024
+    cap = Capture()
+    for i, size in enumerate([mb // 2, 2 * mb, 3 * mb, 5 * mb]):
+        tls_session(cap, "10.0.82.10", "93.184.216.%d" % (43 - i), T0 + 1 + i * 5,
+                    sni="up%d.example.com" % (43 - i), upload_skip=size)
+    proxy_upload(cap, "10.0.82.11", "10.0.82.5", T0 + 2, "backup.example.net", upload=3 * mb)
+    proxy_upload(cap, "10.0.82.11", "10.0.82.5", T0 + 12, "files.example.org", upload=8 * mb)
+    cap.tick(T0 + 300)
+    cap.write(os.path.join(out, "exfil_multi_dst.pcap"))
+
+
 GENERATORS = [gen_port_scan, gen_host_scan, gen_smb, gen_rdp, gen_ssh, gen_beacon,
               gen_tls_c2, gen_exfil, gen_volume, gen_dga, gen_chain, gen_dns_tunnel, gen_web_attack,
               gen_ntlm_spray, gen_kerberos, gen_outbound_smb,
@@ -2876,7 +2893,8 @@ GENERATORS = [gen_port_scan, gen_host_scan, gen_smb, gen_rdp, gen_ssh, gen_beaco
               gen_story_meta_active, gen_report_assets,
               gen_report_assets_routed, gen_mds_agent, gen_exfil_proxy, gen_ioc, gen_proxy_learn,
               gen_asset_krb_spn, gen_asset_http_server, gen_dhcp_relay, gen_agent_policy,
-              gen_asset_fingerprint, gen_asset_banners, gen_asset_device_class, gen_proxy_c2, gen_krb_tgs_error, gen_domain_fp]
+              gen_asset_fingerprint, gen_asset_banners, gen_asset_device_class, gen_proxy_c2, gen_krb_tgs_error, gen_domain_fp,
+              gen_exfil_multi_dst]
 
 
 def main():

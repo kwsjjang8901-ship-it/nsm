@@ -2,7 +2,7 @@
 
 이 문서는 `schema/build.py`가 만듭니다. 직접 고치지 말고 `schema/overlay.json`(설명·열거값)이나 Zeek 코드(필드)를 고친 뒤 다시 만드세요. 기계가 읽는 정의는 `schema/logs/`의 JSON Schema(draft 2020-12)입니다.
 
-- 스키마 버전: `b2e2aa26e74e`(`schema/logs` 내용의 SHA-256 앞 12자리). 센서는 이 값을 센서 상태 로그(`nsm_sensor.log`)의 `schema_version`에 남기므로, Manager는 센서별로 어떤 스키마로 해석할지 고를 수 있습니다.
+- 스키마 버전: `bc7b8c7f7905`(`schema/logs` 내용의 SHA-256 앞 12자리). 센서는 이 값을 센서 상태 로그(`nsm_sensor.log`)의 `schema_version`에 남기므로, Manager는 센서별로 어떤 스키마로 해석할지 고를 수 있습니다.
 - 형식: JSON 한 줄 = 한 행. 값이 없는 선택 필드는 쓰지 않습니다(키가 없음). 필수 필드는 항상 있습니다.
 - 타입: `time`은 epoch 초(소수), IP는 문자열, 목록은 JSON 배열, 정해 두지 않은 필드는 없습니다(`additionalProperties: false`).
 - 검증: CI가 btest 전체 출력의 해당 로그를 이 스키마로 검사하고(`schema/validate.py`), 코드의 필드가 스키마와 달라지면 실패합니다(`schema/build.py --check`).
@@ -55,8 +55,8 @@ notice 1건 = 탐지 1건. 단독 탐지(Single)와 킬체인 상관 탐지(Corr
 | `last_seen` | time(epoch 초) |  |  | 관측 끝(상관은 가장 최근 단계) |
 | `attacker` | string(IP) |  |  | 공격 host(notice src, 상관은 체인 출발지) |
 | `attacker_subnet` | string(대역) |  |  | 공격 host 의 대역(Site::local_nets 에 있으면 그 대역, 없으면 /24·/64) |
-| `victims` | array<string> |  |  | 피해 host 주소(최대 chain_max_victims=8). 확산 룰은 주소 순, 상관은 가장 최근 단계 host 가 맨 앞이고 체인 출발지는 넣지 않음 |
-| `victim_count` | integer |  | 최소 1 | 피해 host 전체 수(victims 가 잘려도 실제 수) |
+| `victims` | array<string> |  |  | 피해(대상) host 주소(최대 chain_max_victims=8). 확산 룰은 대상 host, 스프레이·무차별 대입은 인증 서버, 스캔은 스윕한 host 표본, 비컨은 직접 연결한 C2 주소, 유출 합산은 상위 목적지 주소. 그 밖의 단독 룰은 dst 하나. 프록시 경유처럼 실제 주소를 모르면 비우고 이름은 dst_names, 프록시는 relays 에 둔다. 단독 룰은 주소 순, 상관은 가장 최근 단계 host 가 맨 앞이고 체인 출발지는 넣지 않음 |
+| `victim_count` | integer |  | 최소 1 | 피해(대상) host 전체 수(victims 가 잘려도 실제 수). 스캔은 고유 host 수, 유출 합산은 고유 목적지 수(이름 포함) |
 | `accounts` | array<string> |  |  | 근거에서 모은 계정(정렬, 최대 evidence_summary_max=5) |
 | `dst_names` | array<string> |  |  | 근거에서 모은 목적지 이름(host·sni·name·DNS 상위 도메인, 소문자, IP 제외, 정렬, 최대 5) |
 | `relays` | array<string> |  |  | 거쳐 간 프록시 주소:포트(정렬, 최대 5) |
