@@ -1,7 +1,10 @@
-# @TEST-DOC: AI 입력 변환기(tests/ai_bundle.py) — 로그로 AI Triage 사건 묶음(B1–B10)·룰 카드(B3)·상관 탐지 chain 블록·AI Investigation 시작 묶음(S1–S9)과 미리 실행한 조회 도구 결과를 만든다(docs/AI_TRIAGE_SPEC.md 14장). 7단계 공격(killchain_story): 상관 체인 9단계와 이어짐(victim_became_src), 비커닝은 victims 가 없어 근거 dst 로 대상, 공격자 문자열은 {"observed"} 로만, 코드가 만든 숫자 사실은 그대로, --pseudo 는 계정·사내 호스트명을 가명으로
+# @TEST-DOC: AI 입력 변환기(tests/ai_bundle.py) — 로그로 AI Triage 사건 묶음(B1–B10)·룰 카드(B3)·상관 탐지 chain 블록·AI Investigation 시작 묶음(S1–S9)과 미리 실행한 조회 도구 결과를 만든다(docs/AI_TRIAGE_SPEC.md 14장). 7단계 공격(killchain_story): 상관 체인 9단계와 이어짐(victim_became_src), 비커닝은 victims 가 없어 근거 dst 로 대상, 공격자 문자열은 {"observed"} 로만, 코드가 만든 숫자 사실은 그대로, --pseudo 는 계정·사내 호스트명을 가명으로. 고정 LLM 응답(tests/ai/killchain_story.s01.result.json)을 report_pcap.py --ai 로 목업형 리포트 ST-01 의 AI Investigation 탭에 넣고, 근거가 모두 입력에 있는지·없는 근거는 bad 로 잡는지
 # @TEST-EXEC: zeek -C -r $TRACES/killchain_story.pcap $PKG $SETUP
 # @TEST-EXEC: python3 $PKG/../tests/ai_bundle.py . -o ai > /dev/null
 # @TEST-EXEC: python3 $PKG/../tests/ai_bundle.py . -o aip --pseudo --env $PKG/../tests/ai_env.example.json > /dev/null
+# @TEST-EXEC: mkdir -p ai/results && cp $PKG/../tests/ai/killchain_story.s01.result.json ai/results/s01.json
+# @TEST-EXEC: python3 $PKG/../tests/report_pcap.py . -o kc.html --pcap killchain_story.pcap --ai ai > /dev/null
+# @TEST-EXEC: python3 mkbad.py && python3 $PKG/../tests/report_pcap.py . -o bad.html --pcap killchain_story.pcap --ai aib > bad.out
 # @TEST-EXEC: python3 check.py
 
 # @TEST-START-FILE check.py
@@ -89,5 +92,32 @@ for p in glob.glob("aip/cases/*.json") + glob.glob("aip/stories/*.json") + glob.
     assert "svc_web" not in t and "corp.example" not in t, p
 pm = load("aip/pseudo_map.json")
 assert "user_01" in pm and any(k.startswith("host_") for k in pm), pm
+
+# 목업형 리포트의 AI Investigation(report_pcap.py --ai): 고정 LLM 응답의 근거가 이 입력에 모두 있다
+def mock(p):
+    t = open(p, encoding="utf-8").read()
+    return json.loads(re.search(r'id="report-data">(.*?)</script>', t, re.S).group(1))
+inv = mock("kc_mockup.html")["inv"]["ST-01"]
+assert inv["bad"] == [], inv["bad"]
+assert sorted(inv["q"]) == [f"Q{i}" for i in range(1, 8)] and len(inv["tools"]) == 10, (inv["q"].keys(), len(inv["tools"]))
+assert inv["s2step"] == {str(i): i + 1 for i in range(9)}, inv["s2step"]       # S2[n] -> 공격 흐름 단계
+assert "{S2[0]}{S2[1]}" in inv["q"]["Q1"][1] and "(S2[0]" not in inv["q"]["Q1"][1], inv["q"]["Q1"]   # 본문 괄호 근거 -> 칩
+assert [x[1] for x in inv["external"]] == ["c2", "exfil"] and inv["sb"]["S1"]["seed"] == "172.16.0.66", inv["external"]
+assert next(t for t in inv["tools"] if t[0] == "T10")[4].startswith("볼 수 없음"), inv["tools"][-1]
+assert any("svc_web" in r[1] for r in next(t for t in inv["tools"] if t[1] == "account_usage")[3])   # 관측값은 풀어서
+# 입력에 없는 근거는 bad 로, 경고 출력
+b = mock("bad_mockup.html")["inv"]["ST-01"]
+assert b["bad"] == ["T3#99", "S2[20]", "T11"], b["bad"]
+assert "입력에 없는 근거" in open("bad.out", encoding="utf-8").read()
 print("ok")
+# @TEST-END-FILE
+
+# @TEST-START-FILE mkbad.py
+import json, os, shutil
+shutil.copytree("ai", "aib")
+r = json.load(open("aib/results/s01.json", encoding="utf-8"))
+r["questions"][0]["refs"] += ["T3#99", "S2[20]"]
+r["report_ko"] += " 추가 문장 (T11, S1)."
+# 응답 앞뒤에 설명·코드 울타리가 붙어도 읽는다
+open("aib/results/s01.json", "w", encoding="utf-8").write("결과입니다.\n```json\n" + json.dumps(r, ensure_ascii=False) + "\n```\n")
 # @TEST-END-FILE

@@ -1195,6 +1195,8 @@ def main():
     ap.add_argument("--suricata-eve", action="append",
                     help="Suricata 경보 파일(eve-alert.json 또는 suricata_alert envelope JSONL, 여러 번 가능). "
                          "Manager 규칙으로 시그니처 탐지를 만들어 목업형 리포트에 넣음")
+    ap.add_argument("--ai", help="AI Investigation 결과 폴더(ai_bundle.py 출력 + results/sNN.json 에 LLM 응답). "
+                                  "목업형 리포트의 공격 스토리에 \"AI Investigation\" 탭으로 넣음(docs/AI_TRIAGE_SPEC.md 14.6)")
     args = ap.parse_args()
     data = collect(args.zeek_dir, args.assets, args)
     # 기존 리포트 화면은 시그니처 탐지를 쓰지 않는다: 건수만 넣는다(경보 폭주 때 수십만 건을 HTML 에 쓰지 않게)
@@ -1212,6 +1214,12 @@ def main():
         mo = args.mockup_out or re.sub(r"(\.html?)?$", "_mockup.html", args.out, count=1)
         if os.path.exists(report_mockup.TEMPLATE):
             mock = report_mockup.build(data, args.zeek_dir, args.tz)
+            if args.ai:
+                import report_ai
+                n_ai, ai_notes = report_ai.attach(mock, args.ai)
+                print(f"  AI Investigation 결과 {n_ai}건을 공격 스토리에 넣음")
+                for x in ai_notes:
+                    print(f"  경고: {x}")
             report_mockup.render(mock, mo)
             nsig = sum(1 for e in mock["ev"] if e.get("eng") == "Suricata")
             print(f"목업형 리포트: {mo} (탐지 {len(mock['ev'])}건{f', 그중 시그니처 {nsig}건' if nsig else ''}, "

@@ -155,7 +155,7 @@ pcap 모드에서 Suricata는 경보를 시간 순서대로 내지 않아, `-y`�
 ```
 python3 tests/report_pcap.py <zeek 로그 디렉터리> -o <출력 html> [--assets assets.json] [--asset-report 상대 경로]
         [--pcap 이름] [--elapsed 초] [--tz 9] [--nets CIDRS] [--oui OUI.csv ...] [--recog DIR]
-        [--mockup-out 경로] [--no-mockup] [--suricata-eve 경보 파일 ...]
+        [--mockup-out 경로] [--no-mockup] [--suricata-eve 경보 파일 ...] [--ai 폴더]
 ```
 
 | 인자 | 뜻 |
@@ -169,6 +169,7 @@ python3 tests/report_pcap.py <zeek 로그 디렉터리> -o <출력 html> [--asse
 | `--nets` | 내부 대역(`-n`과 같음). 사설 대역은 항상 내부 |
 | `--oui`, `--recog` | 자산 정보 보강 DB(`-u`·`-g`와 같음). 없으면 로컬·랜덤 MAC 여부와 TCP SYN 계열만 |
 | `--suricata-eve` | Suricata 경보 파일(`-s`와 같음, 3.9절) |
+| `--ai` | AI 입력 변환기(`tests/ai_bundle.py`) 출력 폴더 + `results/sNN.json`(사내 LLM의 Investigation 답). 목업형 리포트의 해당 공격 스토리에 AI Investigation 탭을 읽기 전용으로 넣고 근거 id를 확인(`tests/report_ai.py`, [AI Triage 명세](AI_TRIAGE_SPEC.md) 14.5절) |
 
 `run_pcap.sh` 없이 단독으로도 돌릴 수 있습니다(예: 운영 센서 로그 디렉터리를 복사해 와서).
 

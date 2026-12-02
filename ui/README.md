@@ -76,6 +76,7 @@
 - 등급: 센서 값(`nsm_detection.log`의 `severity`)을 그대로 씁니다. 단독 탐지는 `Information`, 여러 단계가 이어진 상관 탐지는 `Suspicious`입니다. 리포트 모드에서는 등급 체계·필터·대시보드(먼저 확인할 탐지 = Suspicious)가 이 두 단계로 바뀝니다. 공격 스토리는 상관 탐지로 확정된 단계가 있으면 `Suspicious`입니다.
 - 탐지명·공격 단계·탐지 기준: 목업의 룰 표(`RULES`, 룰별 기본값)에서 채웁니다. 룰 정책 화면의 위험도 칸(Critical·High 등)은 Manager에서 정할 우선순위 예시이며 리포트 등급에는 쓰지 않습니다.
 - 끄기: `report_pcap.py --no-mockup`. 다른 경로: `--mockup-out <파일>`.
+- AI 기능은 리포트에서 숨깁니다. 다만 `report_pcap.py --ai <폴더>`로 사내 LLM의 Investigation 답을 주면 그 스토리에만 AI Investigation 탭을 읽기 전용으로 보여 줍니다(`D.inv`, `docs/AI_TRIAGE_SPEC.md` 14.5절).
 
 | 화면 | 리포트에서 |
 | --- | --- |

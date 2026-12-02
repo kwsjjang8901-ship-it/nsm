@@ -553,8 +553,26 @@ python3 tests/ai_bundle.py <로그 폴더> -o ai_out \
 ### 14.4 한계
 
 - 30일 통계·분석가 처리 결과·고객 정보는 Manager 기능이라 로그만으로는 없습니다. 짧은 pcap에서는 B6이 대부분 `"unknown"`이거나 작은 수라, 판정은 룰 카드·근거·보강 위주가 됩니다.
-- 출력 검증(6.4절 인용 검사)은 테스트 키트 `run.py score`가 합니다. 변환기는 입력만 만듭니다.
-- 회귀 테스트: btest `rules/ai-bundle`(7단계 공격 pcap: 상관 체인 9단계·이어짐, 비커닝 대상 보완, 관측값 형식, 룰 카드, 스토리·도구 결과, 가명화).
+- Triage 출력 검증(6.4절 인용 검사)은 테스트 키트 `run.py score`가 합니다. Investigation 출력은 14.5절처럼 리포트에 넣을 때 근거 id만 확인합니다.
+- 회귀 테스트: btest `rules/ai-bundle`(7단계 공격 pcap: 상관 체인 9단계·이어짐, 비커닝 대상 보완, 관측값 형식, 룰 카드, 스토리·도구 결과, 가명화, 14.5절 리포트 넣기).
+
+### 14.5 Investigation 결과를 목업형 리포트에 넣기 (`report_pcap.py --ai`)
+
+`chat/s01.txt`를 사내 LLM에 보내 받은 답(Investigation 명세 6장 JSON)을 리포트 화면으로 봅니다.
+
+```bash
+python3 tests/ai_bundle.py <로그 폴더> -o ai_out --env tests/ai_env.example.json
+# chat/s01.txt 를 LLM 채팅에 붙여 넣고, 받은 답을 그대로 ai_out/results/s01.json 에 저장(앞뒤 설명·```json 울타리가 있어도 됨)
+python3 tests/report_pcap.py <로그 폴더> -o report.html --ai ai_out
+```
+
+- 목업형 리포트(`report_mockup.html`)의 공격 스토리 상세에 **AI Investigation** 탭이 생깁니다. 결과가 있는 스토리에만 보이고, 없으면 지금처럼 숨깁니다.
+- 스토리 `sNN`은 리포트의 `ST-NN`과 같은 순서입니다(같은 `collect()` 결과). `S1.seed`가 다르면 seed로 다시 찾습니다.
+- 답의 근거 id(`refs`, 본문의 "(S2[0], T3#4)")는 이 입력에 있는지 확인합니다. `S1`–`S9`(목록은 `S2[n]`처럼 범위 안), `T{호출}`(행 없는 호출 전체), `T{호출}#{행}`만 맞는 근거입니다. 없는 근거는 화면에서 회색 줄 그은 칩("입력에 없는 근거")으로 보이고, 실행할 때 경고로 찍힙니다.
+- 본문 괄호 근거는 누르는 칩으로 바꿉니다. `T` 칩은 그 도구 결과 표(인자·행), `S` 칩은 AI에 보낸 시작 묶음 블록 원문을 띄우고, `S2[n]`은 공격 흐름의 같은 탐지 단계(`detection_id`로 맞춤)로 갈 수 있습니다.
+- `--pseudo`로 만든 입력이면 `pseudo_map.json`으로 가명을 원래 값으로 되돌려 보여 줍니다.
+- 리포트는 읽기 전용이라 다시 조사·추가 질문·스토리에 추가·대응 탭으로 버튼은 없습니다. 스토리 변경 제안은 "분석가 확인 필요"로만 표시합니다. 결과는 참고 의견이며 스토리·조치에 반영하지 않습니다.
+- 예시: `tests/ai/killchain_story.s01.result.json`은 `killchain_story.pcap`의 `chat/s01.txt`를 사내 LLM에 보내 받은 답(합성 데이터)입니다. 도구 결과 10개, 질문 7개이고 답이 든 근거 id는 모두 입력에 있습니다.
 
 ## 부록 A. 채팅창에서 바로 시험하기
 
