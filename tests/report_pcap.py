@@ -615,6 +615,7 @@ def collect(z, assets_path, args):
             "techniques": chain_text(d.get("techniques"), d.get("category")),
             "category": d.get("category"), "stages": chain_text(d.get("killchain_stages"), d.get("category")), "severity": d.get("severity"),
             "attacker": label(att, ts) if att else None, "victims": [label(v, ts) for v in vics],
+            "victim_count": d.get("victim_count") or len(vics),
             "evidence_count": d.get("evidence_count", 0), "disposition": d.get("disposition"),
             "exception_id": d.get("exception_id"), "evidence": sorted(evs, key=lambda e: e.get("ts") or 0)[:200],
             "first": d.get("first_seen") or ts, "last": d.get("last_seen") or ts, "eids": eids,

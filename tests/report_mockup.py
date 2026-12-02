@@ -128,6 +128,9 @@ def build(data, zeek_dir, tz=9.0):
              "ev": [[str(x.get("operation") or "-"), str(x.get("detail") or "")[:300]] for x in evs[:20]]}
         if len(vics) > 1:
             e["victims"] = vics
+        # 대상 전체 수(표본만 실은 스캔·유출 합산은 victims 보다 많음)
+        if (d.get("victim_count") or 0) > max(len(vics), 1):
+            e["vc"] = d["victim_count"]
         acc = (d.get("ev_accounts") or []) + (d.get("accounts") or [])
         if acc:
             e["account"] = str(acc[0])

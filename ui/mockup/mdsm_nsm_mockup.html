@@ -97,6 +97,10 @@ table.t{width:100%;border-collapse:collapse}
 .attc .ct{color:var(--ink3);font-size:10.5px;display:flex;justify-content:space-between;gap:4px}
 .attleg{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--ink2)}.attleg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
 .attchain{display:flex;flex-wrap:wrap;gap:4px 2px;align-items:flex-start}.attchain .it{display:flex;flex-direction:column;align-items:center;min-width:86px;text-align:center}.attchain .ar{color:var(--ink3);padding-top:2px}.attchain .tc{font-size:10.5px;color:var(--ink3)}
+.chip.prio{font-weight:600;min-width:34px;text-align:center}.chip.prio.big{font-size:13px;padding:2px 10px}.verdict{margin-top:10px;padding:8px 12px;border-radius:6px;background:#f7f9fc;border-left:4px solid #9aa6b8;font-size:13px}.verdict.bad{border-left-color:var(--crit);background:var(--crit-bg)}.verdict.warn{border-left-color:var(--high);background:var(--high-bg)}.verdict .sep{margin:0 8px;color:var(--ink3)}
+.dhead{display:flex;gap:8px;align-items:center;margin:-2px 0 12px;padding:8px 10px;background:#f7f9fc;border-radius:6px}.dhead .why{font-size:12px;color:var(--ink2)}
+.sub.why{font-size:11px;color:var(--ink2);font-family:inherit}
+.todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.todo a{display:block;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer;color:inherit;text-decoration:none;background:#fff}.todo a:hover{background:#f7f9fc}.todo a.bad{border-left-color:var(--crit)}.todo a.warn{border-left-color:var(--high)}.todo a.ok{border-left-color:var(--low)}.todo b.n{font-size:22px;display:block;margin:2px 0}.todo .t{font-weight:600;display:block;margin:3px 0}.todo .note{display:block}
 .chip{display:inline-block;background:#eef1f5;border-radius:3px;padding:0 5px;font-size:11px;color:var(--ink2);margin:1px 2px 1px 0;white-space:nowrap}
 .chip.warn{background:var(--high-bg);color:var(--high)}.chip.bad{background:var(--crit-bg);color:var(--crit)}.chip.ok{background:var(--low-bg);color:var(--low)}.chip.sup{background:var(--med-bg);color:#8a6700}.chip.obs{background:var(--new-bg);color:var(--obs)}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
@@ -201,7 +205,7 @@ pre.diff span{display:block}pre.diff .a{color:#1b7f3b;background:#e9f7ee}pre.dif
 .excand{margin-top:6px;padding:6px 8px;background:#f1f8f2;border:1px solid #cfe7d2;border-radius:5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .tfb{margin-top:8px;padding-top:8px;border-top:1px dashed #d9ccfb;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .tsent{margin-top:6px}.tsent summary{cursor:pointer;color:var(--new);font-size:12px}
-.trik{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.trik a{display:flex;gap:6px;align-items:center;cursor:pointer;text-decoration:none;color:inherit}.trik b{font-size:20px}
+.trik{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.trik a{display:flex;gap:6px;align-items:center;cursor:pointer;text-decoration:none;color:inherit}.trik b{font-size:20px}.trik .note b{font-size:inherit}
 .chip.tri{font-weight:600}.ai .guess{font-size:10.5px;color:var(--high);border:1px solid #f5c79f;border-radius:3px;padding:0 3px;margin-left:2px}
 .aiterm dt{font-weight:600;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}.aiterm dd{margin:0 0 6px 0;color:var(--ink2)}
 </style>
@@ -234,7 +238,8 @@ pre.diff span{display:block}pre.diff .a{color:#1b7f3b;background:#e9f7ee}pre.dif
     <select class="sel"><option>오늘(24시간)</option><option>최근 7일</option><option>최근 30일</option></select>
     <button class="btn">↻</button>
   </div>
-  <div class="grid g3" id="kpis"></div>
+  <div class="panel" id="todoBox"><h3>지금 처리할 것 <span class="r">먼저 볼 것부터 · 누르면 그 화면으로</span></h3><div class="pbody"><div class="todo" id="todo"></div></div></div>
+  <div class="grid g3" style="margin-top:12px" id="kpis"></div>
   <div class="panel" style="margin-top:12px" id="triDash"></div>
   <div class="panel" style="margin-top:12px"><h3>진행 중인 공격 스토리 <span class="r">여러 단계로 이어진 공격 · 누르면 상세</span></h3><div class="tw"><table class="t" id="dashStories"></table></div></div>
   <div class="panel" style="margin-top:12px"><h3>자산 현황 <span class="r">네트워크에서 보인 자산 · 누르면 NSM 분석 › 자산 현황</span></h3><div class="pbody" id="dashAssets" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"></div></div>
@@ -247,14 +252,16 @@ pre.diff span{display:block}pre.diff .a{color:#1b7f3b;background:#e9f7ee}pre.dif
     <div class="panel"><h3>공격 단계별 탐지 <span class="r">공격이 어디까지 진행됐나</span></h3><div class="pbody" id="stages"></div></div>
     <div class="panel"><h3>센서 상태 <span class="r">패킷 수집과 기록 전송</span></h3><div class="pbody" id="sensorMini"></div></div>
   </div>
-  <div class="grid g2" style="margin-top:12px" id="sigRow">
-    <div class="panel"><h3>탐지 방식 <span class="r">행위 탐지(Zeek)·시그니처(Suricata)</span></h3><div class="pbody" id="engbox"></div></div>
-    <div class="panel"><h3>많이 나온 시그니처 <span class="r">상위 5개 · 누르면 시그니처 설정</span></h3><div class="pbody" id="sigtop"></div></div>
-  </div>
   <div class="grid g2" style="margin-top:12px">
     <div class="panel"><h3>탐지가 많은 PC·서버 <span class="r">상위 10대</span></h3><div class="tw"><table class="t" id="topAssets"></table></div></div>
-    <div class="panel"><h3>최근 위험 탐지 <span class="r">Critical·High</span></h3><div class="tw"><table class="t" id="recent"></table></div></div>
+    <div class="panel"><h3>즉시 확인할 탐지 <span class="r">우선순위 "즉시" · 최근 8건</span></h3><div class="tw"><table class="t" id="recent"></table></div></div>
   </div>
+  <details class="panel" style="margin-top:12px" id="sigRow"><summary style="padding:10px 14px;cursor:pointer;font-weight:600">탐지 엔진 보기 <span class="note" style="font-weight:400">행위 탐지·시그니처 건수, 많이 나온 시그니처(엔진 담당자용)</span></summary>
+    <div class="grid g2" style="padding:0 12px 12px">
+      <div class="panel"><h3>탐지 방식 <span class="r">행위 탐지(Zeek)·시그니처(Suricata)</span></h3><div class="pbody" id="engbox"></div></div>
+      <div class="panel"><h3>많이 나온 시그니처 <span class="r">상위 5개 · 누르면 시그니처 설정</span></h3><div class="pbody" id="sigtop"></div></div>
+    </div>
+  </details>
 </div>
 
 <!-- 탐지 현황 (MDS·MTA) -->
@@ -305,17 +312,24 @@ pre.diff span{display:block}pre.diff .a{color:#1b7f3b;background:#e9f7ee}pre.dif
   <!-- NSM 탐지 -->
   <div id="nsmDet">
     <div class="bar">
+      <select class="sel" id="dPrioF" title="우선순위(위험도·공격 스토리·성공 흔적·통신 중·AI 판정을 합친 값)"><option value="">우선순위 전체</option><option value="now">즉시</option><option value="check">확인</option><option value="ref">참고</option><option value="nr">즉시·확인</option></select>
+      <select class="sel" id="dTriF" title="AI Triage(참고 의견)"><option value="">AI Triage 전체</option><option value="malicious_suspected">AI: 악성 의심</option><option value="inconclusive">AI: 판단 보류</option><option value="likely_benign">AI: 정상 업무 가능</option><option value="wait">분석가 확인 대기</option></select>
+      <select class="sel" id="dDispF"><option value="">처리 전체</option><option value="alert">알림</option><option value="suppressed">알림 끔(예외)</option></select>
+      <input class="inp" id="dq" placeholder="탐지명·IP·계정·ID·ATT&amp;CK 기법" style="width:220px">
+      <label class="note"><input type="checkbox" id="dCorr"> 여러 단계로 이어진 공격만</label>
+      <button class="btn" id="dMoreBtn" onclick="$('#dMoreF').classList.toggle('hidden');this.classList.toggle('on')">상세 필터</button>
+      <label class="note"><input type="checkbox" id="dMoreC"> 열 더 보기</label>
+      <select class="sel" id="dSort"><option value="prio">우선순위순</option><option value="time">최신순</option></select>
+      <span style="margin-left:auto" class="note" id="detCount"></span><button class="btn">내보내기</button>
+    </div>
+    <div class="bar hidden" id="dMoreF">
       <select class="sel" id="dSevF"><option value="">위험도 전체</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
       <select class="sel" id="dStageF"></select>
       <select class="sel" id="dTacF" title="ATT&amp;CK 전술(기법 기준)"></select>
       <select class="sel" id="dTypeF"></select>
       <select class="sel" id="dEngF"><option value="">탐지 방식 전체</option><option value="Zeek">행위 탐지(Zeek)</option><option value="Suricata">시그니처(Suricata)</option><option value="both">둘 다(같은 연결)</option></select>
-      <select class="sel" id="dTriF" title="AI Triage(참고 의견)"><option value="">AI Triage 전체</option><option value="malicious_suspected">AI: 악성 의심</option><option value="inconclusive">AI: 판단 보류</option><option value="likely_benign">AI: 정상 업무 가능</option><option value="wait">분석가 확인 대기</option></select>
-      <select class="sel" id="dDispF"><option value="">처리 전체</option><option value="alert">알림</option><option value="suppressed">알림 끔(예외)</option></select>
-      <input class="inp" id="dq" placeholder="탐지명·IP·계정·ID·ATT&amp;CK 기법" style="width:220px">
-      <label class="note"><input type="checkbox" id="dCorr"> 여러 단계로 이어진 공격만</label>
-      <span style="margin-left:auto" class="note" id="detCount"></span><button class="btn">내보내기</button>
     </div>
+    <div class="note" style="margin:0 0 8px">우선순위는 위험도, 공격 스토리 포함, 성공 흔적, 지금도 통신 중, AI 판정을 합친 한 값입니다. <b>즉시</b>: 지금 확인하고 대응 · <b>확인</b>: 오늘 안에 확인 · <b>참고</b>: 모아서 검토. 위험도·방식·단계·포트는 "열 더 보기"에 있습니다.</div>
     <div class="panel tw"><table class="t" id="detTable"></table></div>
   </div>
 
@@ -656,7 +670,8 @@ nsm('08:40','SSH_Bruteforce','10.10.10.50','10.10.10.40',{proto:'tcp',port:22,oc
 nsm('09:30','Nonstandard_Port','10.10.10.8','203.0.113.15',{proto:'tcp',port:8081,ev:[['비표준 포트','HTTPS를 8081 포트로, 도메인 portal.partner.example']]});
 nsm('09:44','AI_Service_Upload','10.10.10.8','10.10.0.15',{proto:'tcp',port:443,via:'10.10.0.15:3128',host:'chat.openai.com',ev:[['AI 업로드','1시간 동안 14.6MB, chat.openai.com'],['프록시 경유','PC → 프록시 10.10.0.15:3128, 요청한 목적지 chat.openai.com:443']]});
 nsm('10:02','AI_API_From_Server','10.10.10.20','api.openai.com',{proto:'tcp',port:443,ev:[['서버의 AI 접속','DB 서버(1433 포트 응답)로 판단, api.openai.com']]});
-nsm('10:33','Host_Scan','10.10.10.50','10.10.10.0/24',{proto:'tcp',port:445,ev:[['호스트 스캔','445 포트로 48대']]});
+nsm('10:33','Host_Scan','10.10.10.50','10.10.10.11',{proto:'tcp',port:445,victims:['10.10.10.11','10.10.10.12','10.10.10.20','10.10.10.30','10.10.10.31','10.10.10.32','10.10.10.40','10.10.10.80'],vc:48,ev:[['호스트 스캔','445 포트로 48대(표본 8대)']]});
+nsm('10:36','Exfil_Volume_Aggregate','10.10.10.40','203.0.113.150',{proto:'tcp',port:443,victims:['203.0.113.150','203.0.113.151'],vc:5,ev:[['합산 업로드','1분에 62.4MB, 많이 보낸 곳 203.0.113.150 · 203.0.113.151 · backup.cloud-sync.example(프록시 경유), 목적지 5곳']]});
 nsm('10:41','Encrypted_C2','10.10.10.40','203.0.113.120',{proto:'tcp',port:443,ev:[['수상한 인증서','자체 서명(2점) + 도메인 이름 없음(1점) = 3점']]});
 nsm('10:36','DNS_Tunneling','10.10.10.80','tun.example-c2.net',{proto:'udp',port:53,ev:[['DNS 터널','무작위 이름 86개, 수상한 비율 91%']]});
 nsm('10:44','Exfil_DNS','10.10.10.80','tun.example-c2.net',{proto:'udp',port:53,ev:[['DNS로 보낸 양','5분 동안 조회 이름에 담아 412KB, 도메인 tun.example-c2.net']]});
@@ -748,6 +763,28 @@ const XF={
 Object.entries(XF).forEach(([k,v])=>{const [n,src]=k.split('|'),e=evOf(n,src);if(e)e.xf=v});const OKC={hi:['bad','성공 흔적'],mid:['warn','일부 응답'],no:['ok','실패만']};
 // 목록·구성 탐지 표에 붙이는 짧은 칩(성공 흔적, 통신 중)
 const judgeChips=e=>{const x=e&&e.xf;if(!x)return '';return (x.ok&&x.ok[0]!=='no'?`<span class="chip ${OKC[x.ok[0]][0]}" title="${esc(x.ok[1])}">${OKC[x.ok[0]][1]}</span>`:'')+(x.live&&x.live[0]?`<span class="chip bad" title="${esc(x.live[1])}">통신 중</span>`:'')};
+// 우선순위 하나(즉시·확인·참고)와 이유. 위험도·공격 스토리·성공 흔적·통신 중·AI 판정을 합쳐 목록·대시보드가 같은 기준을 쓴다
+const PRIO={now:['즉시','bad','지금 확인하고 대응'],check:['확인','warn','오늘 안에 확인'],ref:['참고','','모아서 검토']},PRIO_ORD=['now','check','ref'];
+function prio(e){
+  if(e.disp==='suppressed')return {lv:'ref',why:['알림 끔(예외)']};
+  const why=[],x=e.xf||{},st=storyOf(e.id),t=triShown()?triOf(e):null;
+  const top=e.sev==='Critical'||e.sev==='Suspicious',hi=e.sev==='High',inStory=!!(st&&!st.single&&st.status!=='종료');
+  const ok=!!(x.ok&&x.ok[0]==='hi'),live=!!(x.live&&x.live[0]),mal=!!(t&&t.v==='malicious_suspected'),ben=!!(t&&t.v==='likely_benign');
+  if(top)why.push(e.corr?'여러 단계 공격':'위험도 '+e.sev);else if(hi)why.push('위험도 High');
+  if(inStory&&!e.corr)why.push('공격 스토리에 포함');
+  if(ok)why.push('성공 흔적');if(live)why.push('지금도 통신 중');if(mal)why.push('AI 악성 의심');if(ben)why.push('AI 정상 업무 가능');
+  const strong=ok||live||mal||inStory;
+  const lv=top||(hi&&strong)||(inStory&&(ok||live))?'now':(hi||strong||(e.sev==='Medium'&&!ben))?'check':'ref';
+  return {lv,why};
+}
+const prioChip=(lv,big)=>`<span class="chip prio ${PRIO[lv][1]}${big?' big':''}" title="${PRIO[lv][2]}">${PRIO[lv][0]}</span>`;
+// 대상 칸: 첫 대상 + 나머지 수(표본만 받은 스캔·유출 합산은 센서의 전체 수 vc)
+const vicCell=e=>{const n=Math.max(e.vc||0,(e.victims||[]).length);return dstCell(e)+(n>1?` <span class="note">외 ${n-1}곳</span>`:'')};
+const vicShort=e=>{const n=Math.max(e.vc||0,(e.victims||[]).length);return esc(e.via?(e.host||'목적지 확인 안 됨'):nm(e.dst))+(n>1?` <span class="note">외 ${n-1}곳</span>`:'')};
+// 상관 탐지의 구성 탐지: 스토리에서 상관으로 확정된 단계(x[7])의 행위 탐지, 시간 순(시그니처는 센서 상관에 들어가지 않음)
+const corrMembers=e=>{const st=storyOf(e.id);if(!st)return [];return st.steps.filter(x=>x[7]&&x[8]&&x[8]!==e.id).map(x=>evById(x[8])).filter(x=>x&&!x.corr&&x.eng!=='Suricata').sort((a,b)=>((a.d||DAY)+a.t).localeCompare((b.d||DAY)+b.t))};
+// 처리 상태(예시): 알림 끔 · 분석가 확인 · 공격 스토리에서 처리 · 새 탐지
+const detStatus=e=>{if(e.disp==='suppressed')return '<span class="chip sup">알림 끔</span>';if(FB[e.id])return `<span class="chip ok" title="${esc(FBV[FB[e.id].v])}">확인 완료</span>`;const st=storyOf(e.id);if(st&&!st.single)return `<span class="chip" title="공격 스토리 ${st.id}에서 함께 처리">스토리 ${esc(st.status)}</span>`;return '<span class="chip obs">새 탐지</span>'};
 function xfBox(e){const x=e.xf;if(!x)return '';const rows=[];
   if(x.ok)rows.push([`<span class="chip ${OKC[x.ok[0]][0]}">${OKC[x.ok[0]][1]}</span>`,esc(x.ok[1])]);
   if(x.live)rows.push([x.live[0]?'<span class="chip bad">지금도 통신 중</span>':'<span class="chip">멈춤</span>',esc(x.live[1])]);
@@ -764,9 +801,9 @@ function recBox(e,m){
   const R3=e.rec||(()=>{const U=(e.xf&&e.xf.uids)||[],G=(e.xf&&e.xf.grouped)||[],ex=META.filter(r=>r[5]&&U.includes(r[5])),gr=META.filter(r=>r[5]&&G.includes(r[5])&&!ex.includes(r)),f=r=>[r[0],r[1],r[4],r[5]||''];
     return {exact:ex.map(f),grouped:gr.map(f),nearby:m.filter(r=>!ex.includes(r)&&!gr.includes(r)).map(f)}})();
   const tb=(L,uid)=>`<table class="t"><tr><th>시각</th><th>종류</th><th>내용</th>${uid?'<th>연결 ID</th>':''}</tr>${L.map(r=>`<tr><td class="nw">${r[0]}</td><td class="nw">${LOGKO[r[1]]||r[1]}</td><td>${esc(r[2])}</td>${uid?`<td class="mono note">${esc(r[3])}</td>`:''}</tr>`).join('')}</table>`;
-  return `<div class="sec">근거 연결의 기록 <span class="note" style="font-weight:400">탐지 근거와 연결 ID(uid)가 같은 기록 · 정확히 일치</span></div>${R3.exact.length?tb(R3.exact,1):'<div class="note">근거 연결과 일치하는 기록이 없습니다. 요약 기록(연결 요약·DNS 요약)만 있는 탐지이거나, 내부끼리 웹 통신·예외 도메인처럼 기록을 보내지 않는 통신입니다.</div>'}
-   ${(R3.grouped||[]).length?`<div class="sec">같은 연결 묶음 <span class="note" style="font-weight:400">센서가 중복을 줄여 근거 연결의 기록이 없을 때, 같은 출발지·목적지의 앞선 기록</span></div>${tb(R3.grouped,1)}`:''}
-   <div class="sec">같은 시간대 통신 기록 <span class="note" style="font-weight:400">같은 출발지·대상의 전후 10분 · 추정, 참고용</span></div>${(R3.nearby||[]).length?tb(R3.nearby,0):'<div class="note">같은 시간대 기록이 없습니다.</div>'}`}
+  return `<div class="sec">같은 연결의 통신 기록 <span class="note" style="font-weight:400">탐지 근거와 같은 연결(연결 ID가 같음)</span></div>${R3.exact.length?tb(R3.exact,1):'<div class="note">같은 연결의 기록이 없습니다. 요약 기록(연결 요약·DNS 요약)만 있는 탐지이거나, 내부끼리 웹 통신·예외 도메인처럼 기록을 보내지 않는 통신입니다.</div>'}
+   ${(R3.grouped||[]).length?`<div class="sec">같은 상대와의 앞선 기록 <span class="note" style="font-weight:400">센서가 반복 기록을 줄여 같은 연결의 기록이 없을 때, 같은 출발지·대상의 앞선 기록</span></div>${tb(R3.grouped,1)}`:''}
+   <div class="sec">앞뒤 10분 통신 기록 <span class="note" style="font-weight:400">같은 출발지·대상 · 이 탐지와 관련 있는지는 추정, 참고용</span></div>${(R3.nearby||[]).length?tb(R3.nearby,0):'<div class="note">같은 시간대 기록이 없습니다.</div>'}`}
 
 // =============================================================== 공격 스토리
 // steps: [번호, 탐지(note, src), 시각, 단계, 출발, 대상, 쉬운 문장, 확정 여부]
@@ -846,7 +883,8 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!
 function renderDash(){renderAssetStrip();
   const ns=nsmEv(),act=ns.filter(e=>e.disp!=='suppressed'),bySev=Object.fromEntries(SEV.map(s=>[s,act.filter(e=>e.sev===s).length]));
   const open=STORIES.filter(s=>!s.single&&s.status!=='종료');
-  const kp=[REPORT?['캡처 구간 네트워크 탐지',act.length,`알림 끈 탐지 ${ns.length-act.length}건 제외 · ${REPORT.span}`]:['오늘 네트워크 탐지',act.length,`알림 끈 탐지 ${ns.length-act.length}건 제외 · 어제보다 38% 많음`],REPORT?['먼저 확인할 탐지',bySev.Suspicious,'여러 단계로 이어진 공격(Suspicious)']:['먼저 확인할 탐지',bySev.Critical+bySev.High,'위험도 Critical·High'],['진행 중인 공격 스토리',open.length,'여러 단계로 이어진 공격']];
+  const kp=[REPORT?['캡처 구간 네트워크 탐지',act.length,`알림 끈 탐지 ${ns.length-act.length}건 제외 · ${REPORT.span}`]:['오늘 네트워크 탐지',act.length,`알림 끈 탐지 ${ns.length-act.length}건 제외 · 어제보다 38% 많음`],['즉시 확인할 탐지',act.filter(e=>prio(e).lv==='now').length,'우선순위 "즉시" · 확인 '+act.filter(e=>prio(e).lv==='check').length+'건 별도'],['진행 중인 공격 스토리',open.length,'여러 단계로 이어진 공격']];
+  renderTodo(act,open);
   $('#kpis').innerHTML=kp.map(k=>`<div class="panel kpi"><div class="k">${k[0]}</div><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('');
   $('#dashStories').innerHTML=`<tr><th>공격 스토리</th><th>어디까지 왔나</th><th>시작</th><th>마지막 활동</th><th class="num">관련 PC·서버</th><th>위험도</th><th>상태</th><th>대응</th></tr>`+open.map(s=>`<tr class="click" data-go="story" data-id="${s.id}"><td><b>${esc(s.title)}</b></td><td class="nw">${stg(s)} <span class="note">${STAGE_KO[STAGES[Math.max(...s.reached)]]}</span></td><td class="nw">${s.d||DAY} ${s.first}</td><td class="nw">${s.d2||s.d||DAY} ${s.last}</td><td class="num">${s.hosts.length}</td><td>${sev(s.sev)}</td><td><span class="chip ${s.status==='조사 중'?'warn':''}">${s.status}</span></td><td><a data-go="story" data-id="${s.id}" data-tab="resp">${respCell(s)}</a></td></tr>`).join('');
   const tot=act.length||1;
@@ -865,7 +903,19 @@ function renderDash(){renderAssetStrip();
   const ac={};act.forEach(e=>[e.src,...(e.victims||[e.dst])].forEach(ip=>{if(A[ip]){ac[ip]=ac[ip]||{n:0,s:3};ac[ip].n++;ac[ip].s=Math.min(ac[ip].s,SEV.indexOf(e.sev))}}));
   $('#topAssets').innerHTML=`<tr><th>이름</th><th>IP</th><th>역할</th><th class="num">탐지</th><th>가장 높은 위험도</th></tr>`+Object.entries(ac).sort((a,b)=>a[1].s-b[1].s||b[1].n-a[1].n).slice(0,10).map(([ip,v])=>`<tr class="click" data-go="asset" data-ip="${ip}"><td><b>${esc(A[ip].host||'(이름 없음)')}</b></td><td class="mono">${ip}</td><td>${esc(A[ip].role)}</td><td class="num">${v.n}</td><td>${sev(SEV[v.s])}</td></tr>`).join('');
   renderEngBox(act);renderTriDash(act);
-  $('#recent').innerHTML=`<tr><th>시각</th><th>탐지</th><th>출발지 → 목적지</th><th>위험도</th></tr>`+act.filter(e=>REPORT||e.sev==='Critical'||e.sev==='High').sort((x,y)=>SEV.indexOf(x.sev)-SEV.indexOf(y.sev)||y.t.localeCompare(x.t)).slice(0,8).map(e=>`<tr class="click" data-go="det" data-id="${e.id}"><td>${e.t}</td><td>${esc(e.name)}</td><td>${who(e.src)} → ${dstCell(e)}</td><td>${sev(e.sev)}</td></tr>`).join('');
+  $('#recent').innerHTML=`<tr><th>시각</th><th>탐지</th><th>출발지 → 대상</th><th>이유</th></tr>`+act.filter(e=>prio(e).lv==='now').sort((x,y)=>((y.d||DAY)+y.t).localeCompare((x.d||DAY)+x.t)).slice(0,8).map(e=>`<tr class="click" data-go="det" data-id="${e.id}"><td class="nw">${e.t}</td><td>${esc(e.name)}</td><td>${who(e.src)} → ${vicCell(e)}</td><td class="note">${prio(e).why.slice(0,2).map(esc).join(' · ')}</td></tr>`).join('')||'<tr><td class="note">즉시 확인할 탐지가 없습니다.</td></tr>';
+}
+
+// 대시보드 맨 위 "지금 처리할 것": 공격 스토리 대응 → 즉시 탐지 → AI 악성 의심 확인 대기 → 센서 문제 순
+function renderTodo(act,open){
+  const T=[],goDet=(pf,tf)=>`closeDrawer();show('nsm');nsmTab('det');$('#dPrioF').value='${pf}';${triShown()?`$('#dTriF').value='${tf}';`:''}renderDet()`;
+  open.filter(s=>s.sev==='Critical'||s.sev==='High'||s.sev==='Suspicious').forEach(s=>{const k=respStat(s);
+    T.push(['bad',`data-go="story" data-id="${s.id}" data-tab="${k?'resp':''}"`,'공격 스토리 대응',esc(s.title),k?`대응 ${k.done}/${k.tot}${k.urgent?` · 즉시 조치 ${k.urgent}건 남음`:''} · 마지막 활동 ${s.last}`:`마지막 활동 ${s.last} · ${STAGE_KO[STAGES[Math.max(...s.reached)]]}까지 진행`])});
+  const now=act.filter(e=>prio(e).lv==='now'),solo=now.filter(e=>{const st=storyOf(e.id);return !(st&&!st.single)});
+  if(now.length)T.push([solo.length?'bad':'warn',`onclick="${goDet('now','')}"`,'즉시 확인할 탐지',`${now.length}건`,solo.length?`공격 스토리에 안 묶인 것 ${solo.length}건 먼저`:'모두 위 공격 스토리에 포함']);
+  if(triShown()){const m=act.filter(e=>!e.corr&&triOf(e)&&triOf(e).v==='malicious_suspected'&&!FB[e.id]);if(m.length)T.push(['warn',`onclick="${goDet('','malicious_suspected')}"`,'AI 악성 의심 · 분석가 확인 전',`${m.length}건`,'확인하면 평가 세트에 쌓입니다'])}
+  const bad=SENSORS.filter(x=>x.st!=='ok');if(!REPORT&&bad.length)T.push([bad.some(x=>x.st==='bad')?'bad':'warn',`onclick="show('devices')"`,'센서 문제',`${bad.length}대`,bad.map(x=>`${x.name} ${x.st==='bad'?'응답 없음':'전송 '+(x.send||'지연')}`).join(' · ')]);
+  $('#todo').innerHTML=T.map(t=>`<a class="${t[0]}" ${t[1]}><span class="note">${t[2]}</span><b class="${/^\d/.test(t[3])?'n':'t'}">${t[3]}</b><span class="note">${t[4]}</span></a>`).join('')||'<div class="note">지금 처리할 것이 없습니다. 새 탐지는 아래에서 확인합니다.</div>';
 }
 
 // 탐지 방식별 건수와 많이 나온 시그니처(Suricata를 쓰지 않는 센서·리포트에서는 숨김)
@@ -916,6 +966,12 @@ function storyAtt(s){
   return `<div class="attchain">${seq.map((q,i)=>`${i?'<span class="ar">→</span>':''}<div class="it">${attChip(q.t)}<span class="tc">${tacOf(q.t).map(x=>TAC[x].ko).join('·')}</span><span class="tc">단계 ${q.n.join(',')}</span></div>`).join('')}</div>
    <div class="note" style="margin-top:8px">거친 전술: ${tacs.map(t=>`<span class="chip">${t[2]}</span>`).join(' ')} · <a onclick="attLayerModal('story','${s.id}')">Navigator 레이어로 내보내기</a></div>`;
 }
+// 공격 스토리 결론 한 줄: 어디까지 왔나 · 지금도 진행 중인가 · 피해 · 대응 진행
+function storyVerdict(s){
+  const L=Math.max(...s.reached),evs=s.steps.map(x=>evById(x[8])).filter(Boolean),live=evs.filter(e=>e.xf&&e.xf.live&&e.xf.live[0]),k=respStat(s);
+  const imp=STAGES[L]==='Impact',ex=STAGES[L]==='Exfiltration'||s.steps.some(x=>x[3]==='Exfiltration');
+  const parts=[`<b>${esc(STAGE_KO[STAGES[L]])}</b>까지 진행`,live.length?`<b style="color:var(--crit)">지금도 진행 중</b>(통신 중 ${live.length}건)`:`마지막 활동 ${s.last}`,imp?'<b style="color:var(--crit)">피해 발생</b>':ex?'<b style="color:var(--high)">자료 유출</b>':'피해 확인 안 됨',k?`대응 ${k.done}/${k.tot}${k.urgent?` · 즉시 조치 <b>${k.urgent}건</b> 남음`:''}${k.warn?` · 확인 경고 ${k.warn}건`:''}`:'대응 전'];
+  return `<div class="verdict ${imp||live.length?'bad':ex?'warn':''}">${parts.join('<span class="sep">·</span>')}${k?` <a data-go="story" data-id="${s.id}" data-tab="resp">대응 보기 →</a>`:''}</div>`}
 function openStory(id,hl,tab){
   const s=STORIES.find(x=>x.id===id);if(!s)return;
   if(tab)stTab=tab;else if(hl)stTab='flow';
@@ -932,11 +988,12 @@ function openStory(id,hl,tab){
    <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap"><div><div style="font-size:18px;font-weight:700">${esc(s.title)}</div><div class="note">${s.id} · 시작 공격자 ${esc(s.seed)} · ${sev(s.sev)}</div></div>
     <div style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="note">상태</span><select class="sel" id="stStatus">${['신규','조사 중','종료'].map(x=>`<option ${x===s.status?'selected':''}>${x}</option>`).join('')}</select><span class="note">담당자</span><select class="sel" id="stOwner">${['','김보안','이관제','박대응'].map(x=>`<option ${x===s.owner?'selected':''}>${x||'(없음)'}</option>`).join('')}</select>
      <button class="btn" id="stCase">대응 현황에 사건 등록</button><button class="btn" onclick="toast('보고서(PDF)로 내보냈습니다(목업)')">보고서로 내보내기</button><button class="btn" onclick="nsmTab('story')">목록</button></div></div>
+   ${storyVerdict(s)}
    <div class="ssum" style="margin-top:12px">
     <div><b>기간</b><span>${s.first} ~ ${s.last}</span></div>
     <div><b>탐지</b><span>${s.steps.length}건</span></div>
     <div><b>탐지로 확인된 PC·서버</b><span>${s.hosts.length}대</span><div class="note">${s.hosts.map(nm).join(', ')}</div></div>
-    <div><b>통신 기록으로만 보인 PC·서버</b><span>${s.obsHosts.length}대</span><div class="note">${s.obsHosts.map(nm).join(', ')||'-'}</div></div>
+    <div><b>탐지 없이 접속만 보인 장비</b><span>${s.obsHosts.length}대</span><div class="note">${s.obsHosts.map(nm).join(', ')||'-'}</div></div>
     <div><b>외부 대상</b><span>${s.ext.length}곳</span><div class="note">${s.ext.join(', ')||'-'}</div></div>
     <div><b>ATT&amp;CK 기법</b><span>${new Set(s.steps.flatMap(stepTechs)).size}개</span><div class="note">전술 ${new Set(s.steps.flatMap(stepTechs).flatMap(tacOf)).size}개</div></div>
    </div>
@@ -945,9 +1002,9 @@ function openStory(id,hl,tab){
   <div id="stFlow" class="${stTab==='flow'?'':'hidden'}">
   <div class="bar" style="margin:0"><label class="note"><input type="checkbox" id="stObs" ${showObs?'checked':''}> 통신 기록으로 본 내용도 보기(보라색)</label></div>
   <div class="panel" style="margin-top:8px"><h3>어느 단계까지 왔나 <span class="r">번호를 누르면 아래 설명으로 이동</span></h3><div class="pbody"><div class="board">${board}</div></div></div>
-  <div class="panel" style="margin-top:12px"><h3>ATT&amp;CK로 보면 <span class="r">시간 순서 · Enterprise ${ATT_VER} · 기법을 누르면 MITRE 설명</span></h3><div class="pbody">${storyAtt(s)}</div></div>
+  <div class="panel" style="margin-top:12px"><h3>무슨 일이 있었나 <span class="r">시간 순서</span></h3><div class="pbody"><ol class="narr">${narr}</ol>${storyAiNarr(s)}</div></div>
   <div class="panel" style="margin-top:12px"><h3>어디서 어디로 퍼졌나 <span class="r">실선 = 탐지, 보라 점선 = 확인이 필요한 내부 접속(통신 기록)</span></h3><div class="pbody svgt" style="overflow-x:auto">${storyGraph(s)}</div></div>
-  ${storyAiNarr(s)}<div class="panel" style="margin-top:12px"><h3>무슨 일이 있었나 <span class="r">시간 순서</span></h3><div class="pbody"><ol class="narr">${narr}</ol></div></div>
+  <details class="panel" style="margin-top:12px"><summary style="padding:10px 14px;cursor:pointer;font-weight:600">ATT&amp;CK로 보면 <span class="note" style="font-weight:400">시간 순서 · Enterprise ${ATT_VER} · 기법 ${new Set(s.steps.flatMap(stepTechs)).size}개 · 분석가용</span></summary><div class="pbody">${storyAtt(s)}</div></details>
   ${showObs&&(s.infra.length||s.moves.length)?`<div class="grid g2" style="margin-top:12px">
    <div class="panel tw"><h3>같은 공격자 서버에 접속한 PC·서버 <span class="r">앞뒤 24시간 · 과거 기록</span></h3><table class="t"><tr><th>공격자 서버</th><th>PC·서버</th><th>구분</th><th>시간</th><th class="num">횟수</th></tr>${s.infra.flatMap(x=>x[1].map((h,i)=>`<tr><td>${i?'':esc(x[0])}</td><td>${who(h[0])}</td><td>${h[1]==='스토리 안'?'<span class="chip">스토리 안</span>':'<span class="chip obs">통신 기록으로만</span>'}</td><td class="nw">${h[2]}</td><td class="num">${h[3]}</td></tr>`)).join('')}</table></div>
    <div class="panel tw"><h3>확인이 필요한 내부 접속 <span class="r">탐지 기준에는 못 미친 관리 접속 · 통신 기록으로 찾음</span></h3><table class="t"><tr><th>출발</th><th>대상</th><th>내용</th><th>시각</th></tr>${s.moves.map(m=>`<tr><td>${who(m[0])}</td><td>${who(m[1])}</td><td>${esc(m[2])}</td><td>${m[3]}</td></tr>`).join('')}</table><div class="pbody note">평소에도 하던 통신 ${s.skipped.prior}건, 다른 PC들도 하는 통신 ${s.skipped.common}건은 공격과 관련 없는 것으로 보고 뺐습니다.</div></div></div>`:''}
@@ -1157,9 +1214,12 @@ function renderDet(){
   const evTechs=e=>[...techs(e.tech),...(e.also||[]).map(evById).filter(Boolean).flatMap(x=>techs(x.tech))];
   $('#dTriF').style.display=triShown()?'':'none';const tf=triShown()?$('#dTriF').value:'';
   const rows=nsmEv().filter(e=>triPass(e,tf)&&(!s||e.sev===s)&&(!st||e.stage===st)&&(!ty||e.note===ty)&&(!en||(en==='both'?!!e.also:en==='Suricata'?e.eng==='Suricata'||!!e.also:e.eng!=='Suricata'))&&(!dp||(dp==='suppressed'?e.disp==='suppressed':e.disp!=='suppressed'))&&(!c||e.corr)&&(!tac||evTechs(e).some(t=>tacOf(t).includes(tac)))&&(!q||(JSON.stringify(e)+' '+evTechs(e).map(attName).join(' ')).toLowerCase().includes(q)));
-  $('#detCount').textContent=`전체 ${rows.length}건`;
-  $('#detTable').innerHTML=`<tr><th>이벤트 ID</th><th>위험도</th>${triShown()?'<th>AI Triage</th>':''}<th>탐지명</th><th>방식</th><th>공격 단계</th><th>출발지</th><th>목적지</th><th>포트</th><th>계정</th><th class="num">반복</th><th>처리</th><th>스토리</th><th>탐지 시각</th></tr>`+
-   rows.map(e=>{const st=storyOf(e.id);return `<tr class="click ${e.disp==='suppressed'?'dim':''}" data-go="det" data-id="${e.id}"><td class="mono nw">${e.id}</td><td>${sev(e.sev)}</td>${triShown()?`<td class="nw">${triChip(e)}</td>`:''}<td>${esc(e.name)} ${judgeChips(e)}<span class="sub">${e.sid?`SID ${e.sid} · `:''}${e.corr?`ATT&amp;CK 기법 ${new Set(techs(e.tech)).size}개`:techs(e.tech).join(', ')||'ATT&amp;CK 매핑 없음'}</span></td><td class="nw">${e.corr?'<span class="chip">상관</span>':e.eng==='Suricata'?'<span class="chip sig">시그니처</span>':'<span class="chip">행위</span>'+(e.also?'<span class="chip sig" title="같은 연결에서 Suricata 시그니처도 탐지">+시그니처</span>':'')}</td><td class="nw">${e.corr?'<span class="chip">7단계</span>':esc(stageKo(e.stage))}</td><td>${who(e.src)}</td><td>${dstCell(e)}</td><td>${esc(e.port)}</td><td>${esc(e.account||'')}</td><td class="num">${e.occ>1?e.occ+'번':''}</td><td>${e.disp==='suppressed'?`<span class="chip sup">알림 끔</span>`:'<span class="chip">알림</span>'}</td><td>${st&&!st.single?`<span class="chip warn">${st.id}</span>`:''}</td><td class="nw">${e.d||DAY} ${e.t}</td></tr>`}).join('');
+  const pf=$('#dPrioF').value,more=$('#dMoreC').checked,P=new Map(rows.map(e=>[e,prio(e)]));
+  const list=rows.filter(e=>!pf||(pf==='nr'?P.get(e).lv!=='ref':P.get(e).lv===pf)).sort((x,y)=>($('#dSort').value==='prio'?PRIO_ORD.indexOf(P.get(x).lv)-PRIO_ORD.indexOf(P.get(y).lv):0)||((y.d||DAY)+y.t).localeCompare((x.d||DAY)+x.t));
+  const cnt=k=>rows.filter(e=>P.get(e).lv===k).length;
+  $('#detCount').innerHTML=`전체 ${list.length}건 · ${PRIO_ORD.map(k=>`${PRIO[k][0]} <b>${cnt(k)}</b>`).join(' · ')}`;
+  $('#detTable').innerHTML=`<tr><th>우선순위</th>${more?'<th>이벤트 ID</th><th>위험도</th>':''}<th>탐지명</th>${more?'<th>방식</th><th>공격 단계</th>':''}<th>출발지 → 대상</th>${more?'<th>포트</th><th>계정</th>':''}<th>공격 스토리</th>${triShown()?'<th>AI Triage</th>':''}<th>처리 상태</th><th>탐지 시각</th></tr>`+
+   list.map(e=>{const st=storyOf(e.id),p=P.get(e);return `<tr class="click ${e.disp==='suppressed'?'dim':''}" data-go="det" data-id="${e.id}"><td class="nw">${prioChip(p.lv)}<span class="sub why">${p.why.slice(0,3).map(esc).join(' · ')}</span></td>${more?`<td class="mono nw">${e.id}</td><td>${sev(e.sev)}</td>`:''}<td>${esc(e.name)}${e.occ>1?` <span class="note">${e.occ}번 반복</span>`:''}${more?`<span class="sub">${e.sid?`SID ${e.sid} · `:''}${e.corr?`ATT&amp;CK 기법 ${new Set(techs(e.tech)).size}개`:techs(e.tech).join(', ')||'ATT&amp;CK 매핑 없음'}</span>`:''}</td>${more?`<td class="nw">${e.corr?'<span class="chip">상관</span>':e.eng==='Suricata'?'<span class="chip sig">시그니처</span>':'<span class="chip">행위</span>'+(e.also?'<span class="chip sig" title="같은 연결에서 Suricata 시그니처도 탐지">+시그니처</span>':'')}</td><td class="nw">${e.corr?`<span class="chip">${(e.stages||[]).length}단계</span>`:esc(stageKo(e.stage))}</td>`:''}<td>${who(e.src)} → ${vicCell(e)}</td>${more?`<td>${esc(e.port)}</td><td>${esc(e.account||'')}</td>`:''}<td>${st&&!st.single?`<span class="chip warn">${st.id}</span>`:''}</td>${triShown()?`<td class="nw">${triChip(e)}</td>`:''}<td class="nw">${detStatus(e)}</td><td class="nw">${e.d||DAY} ${e.t}</td></tr>`}).join('');
 }
 // 탐지 상세의 ATT&CK 블록. 전술은 기법으로 찾는다(공격 단계에서 끌어오지 않음)
 function attBox(e,alsoEv){
@@ -1180,18 +1240,22 @@ function openDet(id){
   const sg=e.sig,alsoEv=(e.also||[]).map(evById).filter(Boolean);
   const sigBox=x=>`<dl class="kv"><dt>시그니처</dt><dd>${esc(x.sig.msg)}</dd><dt>SID · rev</dt><dd class="mono">${x.sid} · ${x.sig.rev}</dd><dt>분류</dt><dd>${esc(x.sig.cat)} · <span class="mono">${esc(x.sig.cls)}</span></dd><dt>위험도</dt><dd>Suricata 우선순위 ${x.sig.pri} → ${sev(SURI_SEV[x.sig.pri])}${x.roleUp?` → ${sev(x.sigSev||x.sev)} <span class="note">목적지가 ${esc((A[x.dst]||{}).role||'DC·DB 서버')}라 한 단계 올림</span>`:''}</dd><dt>공격 단계</dt><dd>${esc(stageKo(x.stage))} <span class="note">정한 근거: ${BYKO[x.sig.by]}</span></dd>${x.cid?`<dt>Community ID</dt><dd class="mono">${esc(x.cid)}</dd>`:''}</dl>`;
   const stepN=st?(st.steps.find(x=>x[8]===e.id)||[])[0]:null;
-  const body=`${st&&!st.single?`<div class="callout warn" style="margin-bottom:10px">이 탐지는 공격 스토리 <b>${esc(st.title)}</b>의 ${e.corr?'전체 흐름':stepN+'번째 단계'}입니다. <a data-go="story" data-id="${st.id}" data-n="${stepN||''}">공격 스토리 보기</a> · <a data-go="story" data-id="${st.id}" data-tab="resp">대응 보기</a></div>`:''}
-   ${triBox(e)}${xfBox(e)}
-   <div class="sec" style="${e.xf?'':'margin-top:0'}">기본 정보</div>
-   <dl class="kv"><dt>탐지 시각</dt><dd>${e.y||'2026'}-${e.d||DAY} ${e.t}${e.sec||':00'}</dd><dt>위험도</dt><dd>${sev(e.sev)}</dd><dt>탐지명</dt><dd>${esc(e.name)}</dd><dt>출발지</dt><dd>${who(e.src)}</dd><dt>목적지</dt><dd>${e.via?`<span class="mono">${esc(e.host||'목적지 확인 안 됨')}</span><div class="note">프록시 <span class="mono">${esc(e.via)}</span>(${esc(nm(e.dst))})를 거친 통신입니다. 프록시는 중계 장비라 피해 장비로 보지 않습니다</div>`:v.map(who).join('<br>')}</dd><dt>포트</dt><dd>${esc(e.port)}${e.proto?` (${esc(e.proto)})`:''}</dd>${e.account?`<dt>사용된 계정</dt><dd>${esc(e.account)}</dd>`:''}${e.occ>1?`<dt>반복</dt><dd>같은 공격이 이어져 ${e.occ}번 탐지됨(알림은 1번)</dd>`:''}${e.disp==='suppressed'?`<dt>처리</dt><dd><span class="chip sup">알림 끔</span> 예외 "${e.exc}"에 해당해 알림을 보내지 않았습니다.</dd>`:''}<dt>센서</dt><dd>${esc(e.sensor)}</dd></dl>
+  const P=prio(e),ms=e.corr?corrMembers(e):[];
+  const head=`<div class="dhead">${prioChip(P.lv,1)}<span class="why">${P.why.map(esc).join(' · ')||PRIO[P.lv][2]}</span><span style="margin-left:auto">${detStatus(e)}</span></div>`;
+  const body=`${head}${st&&!st.single?`<div class="callout warn" style="margin-bottom:10px">이 탐지는 공격 스토리 <b>${esc(st.title)}</b>의 ${e.corr?'전체 흐름':stepN+'번째 단계'}입니다. <a data-go="story" data-id="${st.id}" data-n="${stepN||''}">공격 스토리 보기</a> · <a data-go="story" data-id="${st.id}" data-tab="resp">대응 보기</a></div>`:''}
+   ${triBox(e)}
+   <div class="sec" style="margin-top:0">어떤 공격인가</div>
+   ${sg?`<div>${esc(sg.msg)}: ${sg.stage?esc(STAGE_KO[sg.stage])+' 단계의 알려진 공격 패턴입니다.':'공격 단계가 정해지지 않은 정책 위반 경보입니다. 공격 스토리의 시작점이 되지 않고, 이미 시작된 스토리의 장비가 낸 경우에만 스토리에 들어갑니다.'}</div><div class="sec" style="font-weight:600">확인할 것</div><div>${sg.stage==='Initial Access'?'대상 서버의 해당 취약점 패치 여부와 이후 같은 서버의 외부 연락·확산 탐지를 확인합니다.':sg.stage==='Command and Control'?'출발지 장비의 프로그램과 같은 목적지에 접속한 다른 장비를 확인합니다.':sg.stage==='Lateral Movement'?'대상 장비의 패치 여부와 출발지 장비의 감염 여부를 확인합니다.':'출발지 장비가 점검 도구인지, 승인된 사용인지 확인합니다.'}</div>`:g?`<div>${esc(g[0])}</div><div class="sec" style="font-weight:600">확인할 것</div><div>${esc(g[1])}</div>`:`<div>${e.corr?`센서가 탐지 ${ms.length}건을 ${new Set(ms.map(x=>x.stage)).size}개 공격 단계로 이었습니다. 아래 구성 탐지를 순서대로 보고, 대응은 공격 스토리에서 합니다.`:esc(R[e.note]?R[e.note].cond:'')}</div>`}
+   <dl class="kv" style="margin-top:8px"><dt>공격 단계</dt><dd>${steps.map(stageKo).join(' → ')}</dd>${R[e.note]?`<dt>탐지 기준</dt><dd>${esc(R[e.note].cond)} · ${R[e.note].sig?`<a data-go="sigrule" data-sid="${e.sid}">시그니처 설정</a>`:`<a data-go="rule" data-n="${e.note}">기준 바꾸기</a>`}</dd>`:''}</dl>
+   <div class="sec">기본 정보</div>
+   <dl class="kv"><dt>탐지 시각</dt><dd>${e.y||'2026'}-${e.d||DAY} ${e.t}${e.sec||':00'}</dd><dt>위험도</dt><dd>${sev(e.sev)}</dd><dt>탐지명</dt><dd>${esc(e.name)}</dd><dt>출발지</dt><dd>${who(e.src)}</dd><dt>대상</dt><dd>${e.via?`<span class="mono">${esc(e.host||'목적지 확인 안 됨')}</span><div class="note">프록시 <span class="mono">${esc(e.via)}</span>(${esc(nm(e.dst))})를 거친 통신입니다. 프록시는 중계 장비라 피해 장비로 보지 않습니다</div>`:v.map(who).join('<br>')+(e.vc>v.length?`<div class="note">센서가 표본 ${v.length}곳만 보냈습니다. 전체 ${e.vc}곳</div>`:'')}</dd>${e.port&&e.port!=='-'?`<dt>포트</dt><dd>${esc(e.port)}${e.proto?` (${esc(e.proto)})`:''}</dd>`:''}${e.account?`<dt>사용된 계정</dt><dd>${esc(e.account)}</dd>`:''}${e.occ>1?`<dt>반복</dt><dd>같은 공격이 이어져 ${e.occ}번 탐지됨(알림은 1번)</dd>`:''}${e.disp==='suppressed'?`<dt>처리</dt><dd><span class="chip sup">알림 끔</span> 예외 "${e.exc}"에 해당해 알림을 보내지 않았습니다.</dd>`:''}<dt>센서</dt><dd>${esc(e.sensor)}</dd></dl>
+   ${e.corr?`<div class="sec">구성 탐지 <span class="note" style="font-weight:400">센서가 단계로 이은 탐지 ${ms.length}건 · ${new Set(ms.map(x=>x.stage)).size}개 단계 · 시간 순서 · 누르면 그 탐지</span></div>
+     <div class="tw"><table class="t"><tr><th>#</th><th>시각</th><th>공격 단계</th><th>탐지명 · 근거</th><th>출발 → 대상</th></tr>${ms.map((x,k)=>`<tr class="click" data-go="det" data-id="${x.id}"><td><span class="nbadge">${k+1}</span></td><td class="nw">${x.t}</td><td class="nw">${esc(stageKo(x.stage))}</td><td><b>${esc(x.name)}</b>${engTag(x)} ${judgeChips(x)}<span class="sub" style="word-break:break-all">${(x.ev||[]).slice(0,1).map(y=>{const v=y[0]+': '+y[1];return esc(v.length>160?v.slice(0,160)+'…':v)}).join('')}</span></td><td>${esc(nm(x.src))} → ${vicShort(x)}</td></tr>`).join('')||'<tr><td class="note">구성 탐지를 찾지 못했습니다.</td></tr>'}</table></div>`:`<div class="sec">탐지한 근거 <span class="note" style="font-weight:400">센서가 탐지 조건을 맞춘 기록</span></div><table class="t"><tr><th>항목</th><th>내용</th></tr>${(e.ev||[]).map(x=>`<tr><td class="nw">${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join('')}</table>${aiTerms(e)}`}
+   ${xfBox(e)}
    ${sg?`<div class="sec">시그니처 정보 <span class="chip sig">Suricata</span></div>${sigBox(e)}<div class="note">시그니처 탐지는 알려진 공격의 패턴(룰)과 일치한 통신입니다. 정상 프로그램이 같은 패턴을 쓰면 오탐이 될 수 있어, 같은 PC·서버의 행위 탐지와 함께 봅니다.</div>`:''}
    ${alsoEv.length?`<div class="sec">같은 연결의 시그니처 탐지 <span class="chip sig">Zeek + Suricata</span></div><div class="note" style="margin-bottom:6px">같은 연결에서 같은 단계로 Suricata 시그니처도 탐지해 한 탐지로 보여 줍니다. 알림은 먼저 온 쪽으로 한 번만 보냈습니다.</div>${alsoEv.map(sigBox).join('')}`:''}
-   <div class="sec">어떤 공격인가</div>
-   ${sg?`<div>${esc(sg.msg)}: ${sg.stage?esc(STAGE_KO[sg.stage])+' 단계의 알려진 공격 패턴입니다.':'공격 단계가 정해지지 않은 정책 위반 경보입니다. 공격 스토리의 시작점이 되지 않고, 이미 시작된 스토리의 장비가 낸 경우에만 스토리에 들어갑니다.'}</div><div class="sec" style="font-weight:600">확인할 것</div><div>${sg.stage==='Initial Access'?'대상 서버의 해당 취약점 패치 여부와 이후 같은 서버의 외부 연락·확산 탐지를 확인합니다.':sg.stage==='Command and Control'?'출발지 장비의 프로그램과 같은 목적지에 접속한 다른 장비를 확인합니다.':sg.stage==='Lateral Movement'?'대상 장비의 패치 여부와 출발지 장비의 감염 여부를 확인합니다.':'출발지 장비가 점검 도구인지, 승인된 사용인지 확인합니다.'}</div>`:g?`<div>${esc(g[0])}</div><div class="sec" style="font-weight:600">확인할 것</div><div>${esc(g[1])}</div>`:`<div>${e.corr?'여러 탐지가 공격 순서대로 이어졌습니다. 공격 스토리에서 흐름을 확인하세요.':esc(R[e.note]?R[e.note].cond:'')}</div>`}
-   <dl class="kv" style="margin-top:8px"><dt>공격 단계</dt><dd>${steps.map(stageKo).join(' → ')}</dd>${R[e.note]?`<dt>탐지 기준</dt><dd>${esc(R[e.note].cond)} · ${R[e.note].sig?`<a data-go="sigrule" data-sid="${e.sid}">시그니처 설정</a>`:`<a data-go="rule" data-n="${e.note}">기준 바꾸기</a>`}</dd>`:''}</dl>
-   ${attBox(e,alsoEv)}
-   <div class="sec">탐지한 근거</div><table class="t"><tr><th>항목</th><th>내용</th></tr>${(e.ev||[]).map(x=>`<tr><td class="nw">${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join('')}</table>${e.corr?'':aiTerms(e)}
    ${e.corr?'':recBox(e,m)}
+   <details class="tech"><summary>ATT&amp;CK 기법 <span class="note" style="font-weight:400">${new Set(techs(e.tech)).size}개 · 분석가용</span></summary>${attBox(e,alsoEv)}</details>
    <details class="tech"><summary>기술 상세(원본 데이터)</summary><dl class="kv" style="margin-top:6px"><dt>이벤트 ID</dt><dd class="mono">${e.id}</dd><dt>진단명</dt><dd class="mono">${e.diag}</dd><dt>ATT&amp;CK</dt><dd class="mono">${esc(e.tech)}</dd></dl>${sg?`<div class="note">Suricata 경보(<span class="mono">suricata_alert</span>)를 Manager가 바꾼 공통 이벤트입니다. 센서 탐지 로그(<span class="mono">nsm_detection.log</span>)에는 없습니다.</div><pre class="json">${esc(JSON.stringify({event_uid:'NSM:'+e.sensor+':suri-'+e.id.replace('NSM-',''),product:'NSM',engine:'Suricata',rule:e.note,stage:e.stage||null,technique:techs(e.tech),severity_id:{Critical:5,High:4,Medium:3,Low:2}[e.sev],src_ip:e.src,dst_ip:e.dst,dst_port:e.port,proto:e.proto,community_id:e.cid,sig_id:e.sid,sig_rev:sg.rev,signature:sg.msg,sig_category:sg.cat,sig_classtype:sg.cls,sig_severity:sg.pri,stage_by:sg.by,role_up:!!e.roleUp,disposition:e.disp,exception_id:e.exc},null,1))}</pre>`:`<pre class="json">${esc(JSON.stringify({detection_id:e.id.replace('NSM-',''),diagnosis:e.diag,rule:e.note,techniques:techs(e.tech),category:e.corr?'Correlated':'Single',killchain_stages:steps.filter(Boolean),severity:e.sev,attacker:e.src,victims:v,evidence_count:(e.ev||[]).length,occurrence:e.occ,disposition:e.disp,exception_id:e.exc},null,1))}</pre>`}</details>`;
   const pre={scope:[e.note],src:isInt(e.src)?e.src:'',reason:`오탐 확인: ${e.name}`,disp:'suppress',sid:e.sid?String(e.sid):''};
   const foot=`${!e.corr?`<button class="btn" data-go="exc-new" data-pre="${esc(JSON.stringify(pre))}">오탐으로 처리(예외 만들기)</button>`:''}${e.sid?`<button class="btn" data-go="sigrule" data-sid="${e.sid}">이 시그니처 설정</button>`:''}${iocQ?`<button class="btn" data-go="retro" data-q="${esc(iocQ)}">이 외부 주소를 과거 기록에서 찾기</button>`:''}${A[e.src]?`<button class="btn" data-go="asset" data-ip="${e.src}">출발지 장비 정보</button>`:''}`;
@@ -1411,14 +1475,14 @@ function triSave(id){const e=evById(id),t=triOf(e),v=$('#fbV').value;
   toast('처리 결과를 저장했습니다. 비슷한 탐지의 AI 판단 예시(B7)와 평가 세트에 들어갑니다');renderDet();renderDash()}
 // 대시보드: AI Triage 현황
 function renderTriDash(act){const el=$('#triDash');if(!el)return;if(TRI_MODE!=='on'||REPORT){el.style.display='none';return}el.style.display='';
-  const L=act.filter(e=>!e.corr),c=k=>L.filter(e=>triOf(e).v===k).length,wait=L.filter(e=>!FB[e.id]).length;
+  const L=act.filter(e=>!e.corr),c=k=>L.filter(e=>triOf(e).v===k).length,wait=L.filter(e=>!FB[e.id]).length,mwait=L.filter(e=>triOf(e).v==='malicious_suspected'&&!FB[e.id]).length;
   const done=Object.keys(FB).length,agr=Object.values(FB).filter(f=>f.agree).length;
   const go=f=>`show('nsm');nsmTab('det');$('#dTriF').value='${f}';renderDet()`;
   el.innerHTML=`<h3>AI Triage <span class="r">사내 LLM 참고 의견 · 단독 탐지 ${L.length}건 · 누르면 목록</span></h3><div class="pbody"><div class="trik">
     <a onclick="${go('malicious_suspected')}"><span class="chip bad">✦ 악성 의심</span><b>${c('malicious_suspected')}</b></a>
     <a onclick="${go('inconclusive')}"><span class="chip sup">✦ 판단 보류</span><b>${c('inconclusive')}</b></a>
     <a onclick="${go('likely_benign')}"><span class="chip ok">✦ 정상 업무 가능</span><b>${c('likely_benign')}</b></a>
-    <a onclick="${go('wait')}"><span class="chip">분석가 확인 대기</span><b>${wait}</b></a>
+    <span class="note" style="flex-basis:100%">합계 ${L.length}건 · 분석가 확인 대기 <a onclick="${go('wait')}" style="display:inline;text-decoration:underline">${wait}건</a>(그중 악성 의심 ${mwait}건)</span>
     <div class="note">최근 7일 분석가 동의율 <b>${done?Math.round(100*(agr+41)/(done+48)):85}%</b> · 실제 공격을 정상으로 낸 판정 <b>0건</b> · <a onclick="show('admin');adm('triage')">AI Triage 설정·평가</a></div></div>
     <div class="note" style="margin-top:6px">"정상 업무 가능"도 알림은 그대로 갑니다. 분석가가 확인해 예외로 만들면 그때부터 빠집니다.</div></div>`}
 // 관리 › AI Triage
@@ -1510,7 +1574,7 @@ function invOf(s){if(INV[s.id])return INV[s.id];
 function storyAiNarr(s){if(REPORT||!AI_UP)return '';
   const f=STORY_AI[s.id]||[['흐름',s.steps.map(x=>`${x[2]} ${nm(x[4])} → ${nm(x[5])}: ${x[6]} {s:${x[0]}}`).join(' ')]];
   const t=x=>esc(x).replace(/\{s:(\d+)\}/g,(_,n)=>`<span class="cite" onclick="hlStep(${n})" title="스토리 단계 ${n}">#${n}</span>`).replace(/\{o\}/g,'<span class="chip obs" title="통신 기록으로 본 내용(탐지 아님)">관측</span>').replace(/\{g\}/g,'<span class="guess" title="정황으로 추론한 문장">추정</span>');
-  return `<div class="ai" style="margin-top:12px"><div class="ah">✦ AI 공격 흐름 서술<span class="r">사내 LLM · 프롬프트 공격 흐름 v1.0 · 스토리가 바뀌면 다시 생성<button onclick="toast('다시 생성했습니다(목업)')">다시 생성</button><button onclick="toast('의견을 남겼습니다')">👍</button><button onclick="toast('의견을 남겼습니다')">👎</button></span></div>${f.map(p=>`<p><b>${esc(p[0])}</b> · ${t(p[1])}</p>`).join('')}<div class="note">스토리 단계와 통신 기록 요약만 근거로 쓴 서술입니다. 번호를 누르면 그 단계로 갑니다. 더 넓게 찾으려면 "AI Investigation" 탭을 쓰십시오.</div></div>`}
+  return `<details style="margin-top:12px"><summary class="note" style="cursor:pointer">✦ AI가 쓴 공격 흐름 요약 보기 <span class="note">위 목록과 같은 내용을 문단으로</span></summary><div class="ai" style="margin-top:8px"><div class="ah">✦ AI 공격 흐름 서술<span class="r">사내 LLM · 프롬프트 공격 흐름 v1.0 · 스토리가 바뀌면 다시 생성<button onclick="toast('다시 생성했습니다(목업)')">다시 생성</button><button onclick="toast('의견을 남겼습니다')">👍</button><button onclick="toast('의견을 남겼습니다')">👎</button></span></div>${f.map(p=>`<p><b>${esc(p[0])}</b> · ${t(p[1])}</p>`).join('')}<div class="note">스토리 단계와 통신 기록 요약만 근거로 쓴 서술입니다. 번호를 누르면 그 단계로 갑니다. 더 넓게 찾으려면 "AI Investigation" 탭을 쓰십시오.</div></div></details>`}
 function renderInv(s){const el=$('#stInv');if(!el)return;const st=INV_ST[s.id]||'none',v=invOf(s);
   if(st==='none'){el.innerHTML=`<div class="panel"><h3>AI Investigation <span class="r">사내 LLM · 읽기 전용 조회 도구 · 최대 20번 · 스토리 앞뒤 7일</span></h3><div class="pbody">
     <div class="callout">스토리에서 시작해 통신 기록·계정·다른 장비를 더 조회하며 <b>무엇이 더 있는지</b> 찾습니다. 결과는 근거(도구 결과 행)와 함께 제안으로만 나오고, 스토리 변경·조치는 분석가가 적용합니다.</div>
@@ -1643,6 +1707,15 @@ function assetSignals(a){if(a.sigs)return a.sigs;
   return rows;
 }
 const PEERS={'10.10.10.5':[['203.0.113.40','HTTPS(443)',134],['10.10.10.20','DB(1433)',48],['10.10.10.31','파일 공유(445)',12],['10.10.10.32','파일 공유(445)',9],['198.51.100.23','웹(80)',311]],'10.10.10.32':[['10.10.10.30','파일 공유(445)',2214],['10.10.10.10','도메인 로그인(88)',41]],'10.10.10.31':[['203.0.113.77','HTTPS(443)',3],['10.10.10.30','파일 공유(445)',188]]};
+// 소프트웨어 원문(ua:·ssh:·snmp_sysdescr:·http_server:)을 쉬운 이름 + 출처로
+const SWSRC={ua:'웹 접속(User-Agent)',ssh:'SSH 접속',snmp_sysdescr:'SNMP 장비 설명',http_server:'웹서버 응답(Server)'};
+const swChip=x=>{const i=x.indexOf(':'),k=i>0?x.slice(0,i):'',v=i>0?x.slice(i+1):x;const t=v.replace(/^SSH-2\.0-/,'').replace(/[\/_](?=\d)/,' ');return `<span class="chip" title="${esc(x)}">${esc(t.length>48?t.slice(0,46)+'…':t)}${SWSRC[k]?` <span class="note">· ${SWSRC[k]}</span>`:''}</span>`};
+// 자산 상세 맨 위 상태 요약과 할 일
+function assetVerdict(a,evs,sts){const now=evs.filter(e=>prio(e).lv==='now').length,todo=[];
+  if(now)todo.push(`즉시 확인할 탐지 <b>${now}건</b>`);
+  if(noAgent(a)&&!agentNA(a))todo.push('<b>에이전트 미확인</b> → 설치·점검 필요(격리·점검을 MDS Agent로 할 수 없음)');
+  if(isNewAsset(a))todo.push('새로 보인 장비 → 담당자 확인');
+  return `<div class="verdict ${now||sts.length?'bad':todo.length?'warn':''}">${todo.join('<span class="sep">·</span>')||'확인할 것 없음 · 최근 탐지 '+evs.length+'건'}</div>`}
 function openEntity(ip){
   const a=A[ip];if(!a)return;$$('#nsmSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t==='assets'));
   ['#nsmStory','#nsmDet','#nsmAssets','#nsmRetro'].forEach(s=>$(s).classList.add('hidden'));
@@ -1652,15 +1725,18 @@ function openEntity(ip){
   const el=$('#nsmEntity');el.classList.remove('hidden');
   el.innerHTML=`<div class="panel"><div class="pbody">
    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-size:18px;font-weight:700">${esc(a.host||'(이름 없음)')} ${isNewAsset(a)?'<span class="pill pnew">새 장비</span>':''} ${noAgent(a)?'<span class="chip warn">에이전트 미확인</span>':''}</div><div class="note">${a.ip} · ${esc(a.role||'역할 모름')} · 처음 본 시각 ${a.first} · 가장 높은 위험도 ${rk?rk:'-'}</div></div><button class="btn" style="margin-left:auto" onclick="nsmTab('assets')">목록</button></div>
+   ${assetVerdict(a,evs,sts)}
    ${sts.length?`<div class="callout warn" style="margin-top:10px">이 장비가 포함된 공격 스토리: ${sts.map(s=>`<a data-go="story" data-id="${s.id}">${esc(s.title)}</a> (${s.hosts.includes(ip)?(s.seed===ip?'시작 공격자':'탐지로 확인'):'통신 기록으로만'})`).join(', ')}</div>`:''}
    <div class="grid g2" style="margin-top:12px"><div class="infog">
     <div><b>장비 유형</b>${dcChip(a)} <span class="note">${esc(dx(a).dc[1])} · 신뢰도 ${esc(dx(a).dc[2])}</span></div><div><b>제조사(MAC)</b>${esc(vendorTxt(a)||'-')}${dx(a).vendor==='local'?' <span class="note">모바일 랜덤 MAC·가상 머신일 수 있음</span>':''}</div>
     <div style="grid-column:1/3"><b>지문(제품·버전)</b>${dx(a).fp.map(f=>`<span class="chip" title="${esc(f[0])}에서 확인">${esc(f[1])}</span>`).join('')||'<span class="note">맞는 지문 없음</span>'}</div>
-    <div><b>IP 주소</b>${a.ip}</div><div><b>MAC 주소</b><span class="mono">${a.mac}</span></div><div><b>이름</b>${esc(a.host||'-')}</div><div><b>OS</b>${a.os?esc(a.os)+(dx(a).osSrc?` <span class="note">(${esc(dx(a).osSrc)})</span>`:''):'-'}${dx(a).tcp?`<br><span class="note">TCP SYN 모양: ${esc(dx(a).tcp)}</span>`:''}</div>
-    <div><b>역할</b>${esc(a.role||'-')}</div><div><b>마지막으로 본 시각</b>2026-${a.last}</div><div><b>무엇으로 알아냈나</b>${a.key[0]} (신뢰도 ${conf(a.key[1])})</div><div><b>에이전트</b>${agentNA(a)?'해당 없음(보안 장비)':polCell(a,true)} · <a class="note" onclick="show('admin');adm('agentpol')">에이전트 정책 보기</a></div>
-    <div style="grid-column:1/3"><b>소프트웨어</b>${a.sw.map(x=>`<span class="chip">${esc(x)}</span>`).join('')||'-'}</div>
-    <div style="grid-column:1/3"><b>열려 있는 서비스</b>${a.svc.map(s=>`<span class="chip">${s}</span>`).join('')||'-'}</div></div>
-   <div class="panel"><h3>이 장비와 관련된 NSM 탐지 <span class="r">${evs.length}건</span></h3><div class="tw"><table class="t"><tr><th>탐지명</th><th>이 장비는</th><th>위험도</th><th>시각</th></tr>${evs.slice(0,10).map(e=>`<tr class="click" data-go="det" data-id="${e.id}"><td>${esc(e.name)}</td><td>${e.src===ip?'출발지':'대상'}</td><td>${sev(e.sev)}</td><td>${e.t}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">탐지 없음</td></tr>'}</table></div></div></div>
+    <div><b>OS</b>${a.os?esc(a.os)+(dx(a).osSrc?` <span class="note">(${esc(dx(a).osSrc)})</span>`:''):'-'}</div><div><b>역할</b>${esc(a.role||'-')}</div>
+    <div style="grid-column:1/3"><b>에이전트</b>${agentNA(a)?'해당 없음(보안 장비)':polCell(a,true)} · <a class="note" onclick="show('admin');adm('agentpol')">에이전트 정책 보기</a></div>
+    <div style="grid-column:1/3"><b>쓰는 프로그램</b>${a.sw.map(swChip).join('')||'-'}</div>
+    <details style="grid-column:1/3"><summary class="note" style="cursor:pointer">세부 정보(MAC·마지막으로 본 시각·식별 방법·열린 서비스)</summary><div class="infog" style="margin-top:6px">
+     <div><b>MAC 주소</b><span class="mono">${a.mac}</span></div><div><b>마지막으로 본 시각</b>2026-${a.last}</div><div><b>무엇으로 알아냈나</b>${a.key[0]} (신뢰도 ${conf(a.key[1])})</div>${dx(a).tcp?`<div><b>TCP SYN 모양</b><span class="note">${esc(dx(a).tcp)}</span></div>`:''}
+     <div style="grid-column:1/3"><b>열려 있는 서비스</b>${a.svc.map(s=>`<span class="chip">${s}</span>`).join('')||'-'}</div></div></details></div>
+   <div class="panel"><h3>이 장비와 관련된 NSM 탐지 <span class="r">${evs.length}건</span></h3><div class="tw"><table class="t"><tr><th>우선순위</th><th>탐지명</th><th>이 장비는</th>${triShown()?'<th>AI</th>':''}<th>처리 상태</th><th>시각</th></tr>${evs.slice().sort((x,y)=>PRIO_ORD.indexOf(prio(x).lv)-PRIO_ORD.indexOf(prio(y).lv)||y.t.localeCompare(x.t)).slice(0,10).map(e=>`<tr class="click" data-go="det" data-id="${e.id}"><td>${prioChip(prio(e).lv)}</td><td>${esc(e.name)}</td><td>${e.src===ip?'출발지':'대상'}</td>${triShown()?`<td class="nw">${triChip(e)}</td>`:''}<td class="nw">${detStatus(e)}</td><td>${e.t}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">탐지 없음</td></tr>'}</table></div></div></div>
    <div class="grid g2" style="margin-top:12px">
     <div class="panel tw"><h3>식별 근거 <span class="r">어떤 통신에서 무엇을 봤나</span></h3><table class="t"><tr><th>정보</th><th>값</th><th>본 통신</th><th>신뢰도</th><th></th></tr>${assetSignals(a).map(x=>`<tr><td class="nw">${x[0]}</td><td class="mono" style="word-break:break-all">${esc(x[1])}</td><td>${x[2]}</td><td>${conf(x[3])}</td><td>${x[4]?`<span class="chip">${x[4]}</span>`:''}</td></tr>`).join('')}</table></div>
     <div class="panel tw"><h3>변경 이력 <span class="r">IP·이름·OS·보안 제품 변화</span></h3><table class="t"><tr><th>시각</th><th>내용</th></tr>${a.hist.map(h=>`<tr><td class="nw">${h[0]}</td><td>${esc(h[1])}</td></tr>`).join('')}${a.hist.some(h=>h[0]===a.first)?'':`<tr><td class="nw">${a.first}</td><td>처음 보임${a.host?'':'. 이름·OS를 알려 주는 통신이 없음'}</td></tr>`}</table></div></div>
@@ -2262,7 +2338,7 @@ $('#dStageF').innerHTML='<option value="">공격 단계 전체</option>'+STAGES.
 $('#dTacF').innerHTML='<option value="">ATT&amp;CK 전술 전체</option>'+TACTICS.map(t=>`<option value="${t[0]}">${t[2]} (${t[1]})</option>`).join('');
 $('#dTypeF').innerHTML='<option value="">탐지 종류 전체</option><optgroup label="행위 탐지(Zeek)">'+RULES.map(r=>`<option value="${r[1]}">${r[2]}</option>`).join('')+'</optgroup>'+(REPORT&&!EV.some(e=>e.eng==='Suricata')?'':'<optgroup label="시그니처(Suricata)">'+SURI_NOTES.map(n=>`<option value="${n[0]}">${R[n[0]].ko}</option>`).join('')+'</optgroup>');
 if(REPORT&&!EV.some(e=>e.eng==='Suricata'))$('#dEngF').style.display='none';
-['#dSevF','#dStageF','#dTacF','#dTypeF','#dDispF','#dCorr','#dEngF','#dTriF'].forEach(s=>$(s).onchange=renderDet);$('#dq').oninput=renderDet;
+['#dSevF','#dStageF','#dTacF','#dTypeF','#dDispF','#dCorr','#dEngF','#dTriF','#dPrioF','#dMoreC','#dSort'].forEach(s=>$(s).onchange=renderDet);$('#dq').oninput=renderDet;
 ['#fProd','#fSev'].forEach(s=>$(s).onchange=renderEvents);$('#fq').oninput=renderEvents;
 $('#aRole').innerHTML='<option value="">장비 유형 전체</option>'+[...new Set(ASSETS.map(a=>DCGROUP(dx(a).dc[0])))].map(r=>`<option>${r}</option>`).join('');
 ['#aRole','#aDet'].forEach(s=>$(s).onchange=renderAssets);$('#aq').oninput=renderAssets;
