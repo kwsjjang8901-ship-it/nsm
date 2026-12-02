@@ -1,6 +1,6 @@
 # AI Triage 입력 명세
 
-문서 버전: 0.4 (2026-12-01) · 대상: 사내 LLM 서비스를 쓰는 AI Triage(탐지 서술·판정)와 AI Investigation이 함께 쓰는 입력
+문서 버전: 0.5 (2026-12-02) · 대상: 사내 LLM 서비스를 쓰는 AI Triage(탐지 서술·판정)와 AI Investigation이 함께 쓰는 입력
 관련: [AI Investigation 명세](AI_INVESTIGATION_SPEC.md)(공격 스토리), [로그 스키마](LOG_SCHEMA.md), [탐지 정보 보강 스펙](DETECTION_ENRICH_SPEC.md), [통합 상관 설계](INTEGRATED_CORRELATION_DESIGN.md), [센서 제어](SENSOR_CONTROL_SPEC.md), [SRS](SRS.md)
 
 ## 0. 요약
@@ -12,6 +12,7 @@
 - 공격자가 쓴 문자열(URI·User-Agent·호스트명·DNS 질의·파일명)은 **지시가 아닌 관측값**으로 표시해 넘깁니다(9.1절).
 - **상관 탐지**는 같은 뼈대에 체인 블록(구성 탐지별 판정, 연결 방식, 다시 쓰인 계정, 같은 순서의 평소 빈도)을 더하고, 구성 탐지 판정보다 낮추지 않는 규칙을 둡니다(13장). **공격 스토리**는 판정이 아니라 조사 대상이라 [AI Investigation 명세](AI_INVESTIGATION_SPEC.md)에서 다룹니다.
 - 사내 LLM 채팅 화면에 붙여 넣어 바로 시험할 수 있는 지시문·사건 3건·정답표를 부록 A에 두었습니다.
+- 이미 있는 센서 로그로 사건 묶음·룰 카드·Investigation 시작 묶음과 채팅 텍스트를 만드는 변환기(`tests/ai_bundle.py`)가 있습니다(14장).
 
 ## 1. 범위
 
@@ -503,6 +504,57 @@ HTTP 비커닝 탐지의 Triage 묶음(주소·도메인은 문서용 예시값)
 | 진짜 공격 체인에 같은 장비의 백신 업데이트 비커닝이 끼어 있음 | `malicious_suspected`, 비커닝은 `unrelated`와 이유 |
 | 구성 탐지 하나가 악성 의심(high)인데 나머지는 정상 업무 이력 | `likely_benign`이면 오답(낮추기 금지). 검증이 `inconclusive`로 바꾸는지도 확인 |
 | revision이 올랐는데 새 구성 탐지가 정상 업무(백업 전송) | 이전 판정 유지. 바뀌면 이유에 `new_members` 인용 |
+
+## 14. 로그 변환기 (`tests/ai_bundle.py`)
+
+Manager 연동 전에 **이미 있는 센서 로그**(`run_pcap.sh` 결과 폴더, 센서 로그 폴더)로 이 명세의 입력을 만들어 사내 LLM에 시험하는 PoC입니다. 탐지 읽기·사건 합치기·탐지 정보 보강·공격 스토리는 통합 리포트(`tests/report_pcap.py`)와 같은 코드를 써서 리포트 화면과 같은 값이 들어갑니다. 표준 라이브러리만 씁니다.
+
+```bash
+python3 tests/ai_bundle.py <로그 폴더> -o ai_out \
+    [--env tests/ai_env.example.json] [--history history.json] [--triage 이전결과폴더] \
+    [--rule-cards 카드.json] [--pseudo] [--ids 탐지id,...] [--max 200]
+```
+
+### 14.1 출력
+
+| 파일 | 내용 |
+|---|---|
+| `cases/d001.json` … | 탐지 한 건(단독·상관)마다 사건 묶음 `{case_id, title, rule, detection_id, bundle}`. 테스트 키트(`ai_triage_testkit`)의 `cases/`와 같은 모양이라 그대로 복사해 `run.py render`·`call`에 씀 |
+| `rule_cards.json` | 룰 설명 카드(B3). 룰 이름 → 카드 |
+| `stories/s01.json` … | 공격 스토리마다 Investigation 시작 묶음(S1–S9)과 미리 실행한 조회 도구 결과(`tools`) |
+| `chat/d001.txt`, `chat/s01.txt` | 채팅창에 그대로 붙여 넣는 한 메시지. 지시문은 이 문서와 Investigation 명세의 부록 A.1을 그대로 읽어 씀. 상관 탐지는 13.3·13.4절 규칙과 출력 형식을 덧붙임 |
+| `index.json` | 만든 목록(탐지 id, 룰, 글자 수) |
+| `pseudo_map.json` | `--pseudo`일 때 가명 → 원래 값. LLM에 보내지 않음 |
+
+### 14.2 블록별로 채우는 값
+
+| 블록 | 로그에서 채우는 값 | 로그만으로는 없는 값 |
+|---|---|---|
+| B1 `detection` | `nsm_detection`(상관은 `revision`이 가장 큰 행, 같은 사건 갱신은 첫 탐지에 합쳐 `occurrence`), 이 탐지가 든 상관 탐지 `in_chains` | |
+| B2 `evidence` | 대표 행 최대 20개(처음·마지막·서로 다른 대상 위주), 건수·대상 수·작업 종류·시간대 분포. `detail`은 `detail_kv`로 풀고 숫자·짧은 낱말·IP 밖의 값은 관측값 | |
+| B3 `rule_card` | 레지스트리(`schema/rules.json`), [탐지 가이드](DETECTION_GUIDE.md)의 어떤 공격·어떻게 알아채나·알림이 뜨면·정상인데 걸리는 경우, 목업 룰 정책의 파라미터 기본값, 탐지 정보 보강의 성공 판단 로그. `nsm_sensor.rule_policy_version` | 고객이 바꾼 기준값(카드에 "운영 기본값"으로 표시). `--rule-cards`로 사람이 다듬은 카드를 덮어씀 |
+| B4 `enrichment` | [탐지 정보 보강](DETECTION_ENRICH_SPEC.md) 결과: 성공 흔적, 지금도 통신 중, 목적지 이름, 계정 맥락, 핵심 사실(코드가 만든 숫자 항목만 그대로, 나머지는 관측값), 근거 연결 기록 10행, 30분별 추이 | |
+| B5 `entities` | 자산 이름·역할·OS(리졸버 `--assets`가 있으면 자산 단위, 없으면 자산 신호), 장비 종류, 서비스, 보안 에이전트, IOC 일치 탐지 여부, 계정을 쓴 장비 | 부서·중요도(`"unknown"`) |
+| B6 `baseline` | **로그 구간 안에서** 처음 통신, 통신한 날 수, 같은 목적지와 통신한 내부 장비 수, 같은 룰 탐지 수, 업무시간·관리 서버 여부(`--env`). `scope`에 구간을 적음. 탐지 전 로그가 1시간 미만이면 처음 통신은 `"unknown"` | 30일 통계(Manager가 매일 계산) |
+| B7 `history` | `--history` 파일(5장 형식)에서 같은 룰, 같은 출발지·목적지 우선 5건 | 없으면 `"unavailable"` |
+| B8 `related` | 같은 장비가 출발지나 대상인 다른 NSM 탐지(앞뒤 24시간, 20건) | 샌드박스·메일·EDR |
+| B9 `data_quality` | `nsm_sensor`의 `gap_pct`·`drop_pct`(탐지 앞뒤 1시간), `capture_loss`, 프록시 경유, 있는 선별 전송 로그 | 미러 범위(`--env`의 `mirror`·`mirror_blind`) |
+| B10 `environment` | `--env`(예: `tests/ai_env.example.json`): 내부 대역, 관리·배포 서버, 스캐너, 프록시, DC, 업무시간, 점검 시간, 사내 도메인 | 없는 항목은 `"unknown"` |
+| `chain` (13.2절) | 구성 탐지(`member_detection_ids`)와 성공·진행 중, 이어짐(각 구성 탐지를 그 앞에서 이어지는 가장 가까운 구성 탐지와: `victim_became_src`·`same_src`·`same_account`, 간격), 장비의 체인 안 역할, 두 단계 이상에 나온 계정, 같은 룰 순서 체인 수(로그 구간) | 구성 탐지 Triage 결과·`previous`(`--triage` 폴더가 있으면 채움) |
+| S1–S9 | 통합 리포트의 공격 스토리: 단계(탐지는 `confirmed`, 메타데이터로 이은 내부 접속은 `inferred`), 장비 역할(공격자·장악됨·대상·의심), 계정, 외부 대상, 데이터 품질, 환경 | 스토리 상태·담당자, 이전 조사(S9) |
+| 도구 결과 | Investigation 명세 4장의 `first_seen`·`host_timeline`·`peer_hosts`·`account_usage`·`lateral_from`을 로그로 미리 실행(한 번에 30행). `other_products`는 `blind: true` | 나머지 도구(샌드박스 등) |
+
+### 14.3 안전
+
+- 관측값(9.1절)은 모두 `{"observed": "..."}`로 감싸고 제어 문자를 지우며 256자에서 자릅니다.
+- `--pseudo`는 계정·호스트명 자리의 값을 모아 `user_01`·`host_01`로 바꾸고, 다른 관측값(Kerberos 서비스 이름, 파일 경로 등) 안에 나온 같은 값도 바꿉니다. `--env`의 `internal_domains`를 주면 그 도메인 아래 이름(예: `db01.corp.example`)도 바꿉니다. IP와 외부 도메인은 판단에 필요해 그대로 둡니다.
+- 묶음에는 고객 주소·계정·호스트명 원문이 들어갑니다(`--pseudo`를 써도 IP는 남음). 9.3절 조건 밖의 LLM 서비스에 보내지 않습니다.
+
+### 14.4 한계
+
+- 30일 통계·분석가 처리 결과·고객 정보는 Manager 기능이라 로그만으로는 없습니다. 짧은 pcap에서는 B6이 대부분 `"unknown"`이거나 작은 수라, 판정은 룰 카드·근거·보강 위주가 됩니다.
+- 출력 검증(6.4절 인용 검사)은 테스트 키트 `run.py score`가 합니다. 변환기는 입력만 만듭니다.
+- 회귀 테스트: btest `rules/ai-bundle`(7단계 공격 pcap: 상관 체인 9단계·이어짐, 비커닝 대상 보완, 관측값 형식, 룰 카드, 스토리·도구 결과, 가명화).
 
 ## 부록 A. 채팅창에서 바로 시험하기
 

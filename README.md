@@ -57,6 +57,8 @@ tests/
   suricata/                 # 테스트 룰·경보 고정본(killchain_story)·생성 스크립트·정규화 단위 테스트·run_pcap.sh -S 통합 테스트(e2e.sh, Docker)·S5 측정 요약(measure.py)
   asset_enrich.py           # 리포트 자산 보강: OUI 제조사, Recog 지문, TCP SYN OS, 장비 유형 판정
   detection_enrich.py       # 탐지 정보 보강(docs/DETECTION_ENRICH_SPEC.md 의 PoC): 메타데이터로 판단 4개·핵심 사실·기록 표. 단위 테스트 test_detection_enrich.py
+  ai_bundle.py              # AI 입력 변환기(docs/AI_TRIAGE_SPEC.md 14장): 로그 -> AI Triage 사건 묶음·룰 카드·Investigation 시작 묶음·채팅 텍스트(--pseudo 가명화)
+  ai_env.example.json       # ai_bundle.py --env 예시(고객 환경 B10: 관리 서버·스캐너·DC·업무시간·미러 범위·사내 도메인)
 schema/
   logs/                     # Manager 로 가는 로그의 JSON Schema(생성됨, docs/LOG_SCHEMA.md 와 함께)
   fields.zeek               # Zeek 레코드 정의에서 필드·열거값을 뽑는 스크립트
@@ -89,7 +91,7 @@ docs/
   SURICATA_INTEGRATION_DESIGN.md  # Suricata 경보를 Manager로 바로 보내 합치는 설계(정규화·예외·통합 상관·중복 정리)
   INTEGRATED_CORRELATION_DESIGN.md # MDS·MTA·NSM 통합 공격 스토리와 Sigma 상관 룰 기반 통합 상관 설계안
   REPO_MIGRATION_REVIEW.md  # 정식 콘텐츠 저장소 이관 검토(파일 대응·서드파티 정리·설정 파일 위치·진행 순서)
-  AI_TRIAGE_SPEC.md         # AI Triage 입력 명세: 사건 묶음 10블록·룰 설명 카드·평소 대비 통계·출력(서술+판정)·AI Triage 카드·조회 도구·안전·평가·상관 탐지 Triage
+  AI_TRIAGE_SPEC.md         # AI Triage 입력 명세: 사건 묶음 10블록·룰 설명 카드·평소 대비 통계·출력(서술+판정)·AI Triage 카드·조회 도구·안전·평가·상관 탐지 Triage·로그 변환기
   AI_INVESTIGATION_SPEC.md  # AI Investigation 명세(공격 스토리): 시작 묶음·스토리 조회 도구·조사 질문·출력·화면·평가·예시·채팅 시험
   examples/                 # 예외 파일 예시(exceptions.example.tsv, 문서용 주소만), 기본 예외 목록(exceptions.proxy-beacon.tsv)
 ```
