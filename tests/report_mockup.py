@@ -262,7 +262,8 @@ def build(data, zeek_dir, tz=9.0):
                         "dwell": _dur(t1 - t0), "single": len(steps) == 1, "steps": steps, "obs": obs, "infra": infra,
                         "moves": moves, "skipped": {"prior": (s.get("observed_skip") or {}).get("prior", 0),
                                                     "common": (s.get("observed_skip") or {}).get("common", 0)},
-                        "ext": s.get("ext_keys") or [], "obsHosts": obs_hosts})
+                        "ext": s.get("ext_keys") or [], "obsHosts": obs_hosts,
+                        "dids": [str(dets[i].get("id") or "") for i in idx]})   # 단계별 detection_id(AI Investigation 근거 S2[n] -> 단계)
 
     _sig_into_stories(stories, ev, hm, md)
     for e in ev:

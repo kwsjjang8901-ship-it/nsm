@@ -59,6 +59,8 @@ tests/
   detection_enrich.py       # 탐지 정보 보강(docs/DETECTION_ENRICH_SPEC.md 의 PoC): 메타데이터로 판단 4개·핵심 사실·기록 표. 단위 테스트 test_detection_enrich.py
   ai_bundle.py              # AI 입력 변환기(docs/AI_TRIAGE_SPEC.md 14장): 로그 -> AI Triage 사건 묶음·룰 카드·Investigation 시작 묶음·채팅 텍스트(--pseudo 가명화)
   ai_env.example.json       # ai_bundle.py --env 예시(고객 환경 B10: 관리 서버·스캐너·DC·업무시간·미러 범위·사내 도메인)
+  report_ai.py              # report_pcap.py --ai: LLM Investigation 답 -> 목업형 리포트 AI Investigation 탭(근거 id 확인)
+  ai/                       # 예시 LLM 응답(killchain_story 스토리 s01 Investigation, 합성 데이터)
 schema/
   logs/                     # Manager 로 가는 로그의 JSON Schema(생성됨, docs/LOG_SCHEMA.md 와 함께)
   fields.zeek               # Zeek 레코드 정의에서 필드·열거값을 뽑는 스크립트
