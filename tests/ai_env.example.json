@@ -1,0 +1,14 @@
+{
+  "_comment": "tests/ai_bundle.py --env 예시(값은 문서용 예시). 없는 항목은 묶음에 \"unknown\"으로 들어간다.",
+  "local_nets": ["10.0.0.0/8"],
+  "internal_domains": ["corp.example"],
+  "admin_hosts": [{"ip": "10.1.5.20", "role": "SCCM 배포 서버"}, {"ip": "10.1.5.31", "role": "IT 관리자 PC"}],
+  "scanners": [{"ip": "10.9.0.10", "role": "취약점 점검 서버"}],
+  "deploy_servers": [],
+  "proxy_servers": [],
+  "domain_controllers": ["10.1.1.10", "10.1.1.11"],
+  "business_hours": {"days": [0, 1, 2, 3, 4], "start": "08:00", "end": "19:00"},
+  "maintenance": ["매월 둘째 주 토요일 02:00–06:00"],
+  "mirror": ["방화벽 안쪽 상향 링크", "서버팜·DC 업링크"],
+  "mirror_blind": ["같은 VLAN 안 PC 간 통신"]
+}
